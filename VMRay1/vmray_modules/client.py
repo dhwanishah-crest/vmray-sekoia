@@ -42,6 +42,12 @@ _TIMEOUT = (10, 120)
 _SCREENSHOTS_MAX_ZIP_BYTES = 100 * 1024 * 1024
 _SCREENSHOTS_MAX_UNPACKED_BYTES = 300 * 1024 * 1024
 _SCREENSHOTS_FOLDER = "screenshots"
+# What the screenshots/ folder of an analysis archive holds besides the screenshots themselves: a 128 px
+# `thumbnail_<name>` of each one and an `index.log` ("timestamp_ms | size | hashes | name", one line per capture; an
+# unchanged screen is stored once and listed again). Neither is a screenshot.
+_SCREENSHOT_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")
+_THUMBNAIL_PREFIX = "thumbnail_"
+_SCREENSHOTS_INDEX = "index.log"
 
 
 class VMRayClientError(Exception):
@@ -372,13 +378,39 @@ class VMRayClient:
             prefix = f"{_SCREENSHOTS_FOLDER}/"
             # Only the screenshots/ folder: if VMRay ignores the filter and sends the whole archive, its logs and
             # reports must not be taken for images.
-            shots = [info for info in members if info.filename.startswith(prefix)]
-            if members and not shots:
+            in_folder = [info for info in members if info.filename.startswith(prefix)]
+            if members and not in_folder:
                 found = ", ".join(info.filename for info in members[:5])
                 raise VMRayAPIError(f"VMRay's answer holds no file under {prefix} (it holds: {found})")
+            # Image files only: not the index.log, and not the thumbnail VMRay stores next to each screenshot.
+            shots = [
+                info
+                for info in in_folder
+                if info.filename.lower().endswith(_SCREENSHOT_EXTENSIONS)
+                and not info.filename.removeprefix(prefix).startswith(_THUMBNAIL_PREFIX)
+            ]
             if sum(info.file_size for info in shots) > _SCREENSHOTS_MAX_UNPACKED_BYTES:
                 raise VMRayAPIError("VMRay's screenshots archive is far larger once unpacked than allowed")
-            return [(info.filename.removeprefix(prefix), archive.read(info)) for info in shots]
+            names = [info.filename.removeprefix(prefix) for info in shots]
+            order = self._screenshots_taken_order(archive, prefix) if len(shots) > 1 else {}
+            ranked = sorted(zip(names, shots), key=lambda pair: order.get(pair[0], len(order)))  # stable: ZIP order
+            return [(name, archive.read(info)) for name, info in ranked]
+
+    @staticmethod
+    def _screenshots_taken_order(archive: zipfile.ZipFile, prefix: str) -> dict[str, int]:
+        """{screenshot name: rank} by when each was first captured, read from the folder's index.log. Best effort:
+        a missing or unreadable index gives {}, and the screenshots then keep the ZIP's order."""
+        try:
+            lines = archive.read(f"{prefix}{_SCREENSHOTS_INDEX}").decode("utf-8", "replace").splitlines()
+        except KeyError:
+            return {}
+        first_seen: dict[str, int] = {}
+        for line in lines:
+            fields = [field.strip() for field in line.split("|")]
+            if len(fields) < 2 or not fields[0].isdigit():
+                continue
+            first_seen.setdefault(fields[-1], int(fields[0]))
+        return {name: rank for rank, (name, _) in enumerate(sorted(first_seen.items(), key=lambda item: item[1]))}
 
     def _download(self, path: str, max_bytes: int, params: dict[str, str] | None = None) -> tuple[bytes, str]:
         """GET a binary answer and return (its bytes, its Content-Type). Fails with a clear error instead of

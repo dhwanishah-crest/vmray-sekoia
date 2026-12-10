@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-10 - 1.6.3
+
+### Fixed
+- The screenshots ZIP also holds a `thumbnail_<name>` of each screenshot and an `index.log`. They are no longer taken for screenshots: only the image files are used, so the thumbnails are not embedded as duplicates and the `index.log` no longer shows up as an unreadable screenshot in the report's partial data warning. The screenshots are ordered by when they were first captured, read from the `index.log` (an unreadable log leaves the ZIP's order)
+
 ## 2026-12-10 - 1.6.2
 
 ### Changed

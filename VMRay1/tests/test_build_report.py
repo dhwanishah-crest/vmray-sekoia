@@ -531,6 +531,69 @@ def test_files_outside_the_screenshots_folder_are_never_taken_for_screenshots(re
     assert sample["errors"] == {}  # summary.json was not fed to the image decoder
 
 
+def real_screenshots_zip(shots, index_lines):
+    """The layout VMRay really sends: the folder entry, each screenshot with its thumbnail, and an index.log."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr(zipfile.ZipInfo("screenshots/"), b"")
+        for name, content in shots:
+            archive.writestr(f"screenshots/{name}", content)
+            archive.writestr(f"screenshots/thumbnail_{name}", png(12, 8))
+        archive.writestr("screenshots/index.log", "\n".join(index_lines).encode())
+    return buf.getvalue()
+
+
+def test_the_thumbnail_and_the_index_log_are_not_screenshots(requests_mock):
+    index = ["15419 | 14880 | md5=aa,sha1=bb | a.png", "20556 | 14880 | md5=aa,sha1=bb | a.png"]
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=real_screenshots_zip([("a.png", png(100, 60))], index))
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    names = [s["name"] for s in sample["sample_analyses"][0]["analysis_screenshots"]]
+    assert names == ["a.png"]  # one screenshot: no thumbnail_a.png, and index.log was not fed to the image decoder
+    assert sample["errors"] == {}
+
+
+def test_screenshots_are_ordered_by_when_they_were_captured(requests_mock):
+    shots = [("a.png", png(100, 60)), ("b.png", png(100, 60)), ("c.png", png(100, 60))]
+    index = ["30000 | 1 | h | c.png", "10000 | 1 | h | b.png", "20000 | 1 | h | a.png", "40000 | 1 | h | b.png"]
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=real_screenshots_zip(shots, index))
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    names = [s["name"] for s in sample["sample_analyses"][0]["analysis_screenshots"]]
+    assert names == ["b.png", "a.png", "c.png"]  # first capture of each, oldest first
+
+
+@pytest.mark.parametrize("index", [[], ["not a log line", "x | y | z"], ["abc | 1 | h | a.png"]])
+def test_an_index_log_that_cannot_be_read_leaves_the_zip_order(requests_mock, index):
+    shots = [("b.png", png(100, 60)), ("a.png", png(100, 60))]
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=real_screenshots_zip(shots, index))
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    names = [s["name"] for s in sample["sample_analyses"][0]["analysis_screenshots"]]
+    assert names == ["b.png", "a.png"]
+    assert sample["errors"] == {}
+
+
+def test_a_folder_with_only_a_thumbnail_and_an_index_has_no_screenshots(requests_mock):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("screenshots/thumbnail_a.png", png(12, 8))
+        archive.writestr("screenshots/index.log", b"1 | 1 | h | a.png")
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=buf.getvalue())
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    assert sample["has_screenshots"] is False
+    assert sample["errors"] == {}
+
+
 def test_a_zip_with_files_but_no_screenshots_folder_is_reported_with_its_content(requests_mock):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
