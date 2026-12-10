@@ -1,6 +1,6 @@
 ## Configuration
 
-Download a file from a URL into the playbook run's storage, to feed other integrations (for example VMRay1's Submit
+Download a file from a URL into the playbook run's storage, to feed other integrations (for example VMRay's Submit
 Sample) in tests. The integration connects to nothing and has no settings.
 
 ### In Sekoia.io: Add the integration
@@ -13,6 +13,6 @@ Sample) in tests. The integration connects to nothing and has no settings.
 
 3. Add `Download File` and set `url`, for example `https://secure.eicar.org/eicar_com.zip` (a zip with one test file
    inside).
-4. Give its `files` to VMRay1's `Submit Sample`: `{{ node.N['files'] }}`, where `N` is the Download File node.
+4. Give its `files` to VMRay's `Submit Sample`: `{{ node.N['files'] }}`, where `N` is the Download File node.
 
-A ready-made playbook that does this and then runs every VMRay1 action is in `playbooks/templates/test_download_and_scan_archive.json`.
+A ready-made playbook that does this and then runs every VMRay action is in `playbooks/templates/test_download_and_scan_archive.json`.

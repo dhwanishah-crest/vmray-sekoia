@@ -1,13 +1,13 @@
 {
-  "name": "Test: Download and scan an archive (all VMRay1 actions)",
+  "name": "Test: Download and scan an archive (all VMRay actions)",
   "uuid": "7e3feced-74d0-4be2-8bc1-95cfd88f5c54",
   "tags": [
     "Alerts",
     "Test",
-    "VMRay1"
+    "VMRay"
   ],
   "workspace": "Operation Center",
-  "description": "Run by an analyst on an alert to try every VMRay1 action on a nested zip with several child files. The Test integration downloads the archive, VMRay1 submits it, waits for the analysis, builds and posts the report, then each Get action runs once on the sample (IOCs, VTIs, Mitre ATT&CK techniques, screenshots, analysis archive, VMRay's own report, child samples, one child's report, relations), plus two hash lookups. Consumes VMRay quota. Before use: select your VMRay1 account on the VMRay1 nodes. The Test integration needs no account.",
+  "description": "Run by an analyst on an alert to try every VMRay action on a nested zip with several child files. The Test integration downloads the archive, VMRay submits it, waits for the analysis, builds and posts the report, then each Get action runs once on the sample (IOCs, VTIs, Mitre ATT&CK techniques, screenshots, analysis archive, VMRay's own report, child samples, one child's report, relations), plus two hash lookups. Consumes VMRay quota. Before use: select your VMRay account on the VMRay nodes. The Test integration needs no account.",
   "nodes": {
     "0": {
       "name": "Manual Trigger",
@@ -158,7 +158,7 @@
       "module_configuration_uuid": null
     },
     "7": {
-      "name": "VMRay: Extract IOCs",
+      "name": "VMRay: Prepare IOCs for Sekoia",
       "type": "action",
       "outputs": {
         "default": []

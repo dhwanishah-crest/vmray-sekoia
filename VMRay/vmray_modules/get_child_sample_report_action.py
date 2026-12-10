@@ -8,7 +8,7 @@ of reporting on an unrelated sample.
 
 The child is looked for in the parent's tree (10 levels at most) with one GET /sample/{id} per sample, nearest
 levels first, and the search stops at the first match. The report is written to a JSON file on data_path and only
-its path is returned, exactly like Build Report, so Render Report and Extract IOCs take it unchanged.
+its path is returned, exactly like Build Report, so Render Report and Prepare IOCs for Sekoia take it unchanged.
 """
 
 from vmray_modules.base import VMRayAction

@@ -112,7 +112,7 @@ def test_submit_a_file_follow_it_and_read_the_sample(requests_mock, playbook):
 
 
 def test_a_url_is_submitted_followed_and_reported(requests_mock, playbook):
-    """Submit URL -> Get Submission Result -> Build Report -> Render Report -> Extract IOCs."""
+    """Submit URL -> Get Submission Result -> Build Report -> Render Report -> Prepare IOCs for Sekoia."""
     mock_vmray(requests_mock)
 
     started, _ = playbook.run(SubmitUrl, {"sample_url": "http://evil.example/x"})

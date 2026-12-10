@@ -1,6 +1,6 @@
 {
-  "name": "VMRay1: Alert Created - Scan SentinelOne file",
-  "uuid": "9679c108-52e4-485e-9222-1204578a3fb4",
+  "name": "VMRay: Manual - Scan SentinelOne file (TMP test)",
+  "uuid": "5f61dae1-69e4-4161-8b80-0ec06af992fd",
   "tags": [
     "Alerts",
     "Enrichment",
@@ -8,14 +8,14 @@
     "SentinelOne"
   ],
   "workspace": "Operation Center",
-  "description": "Runs on every new alert. Reads the SentinelOne threat ID (sentinelone.threatId) from the alert's first event (any other alert stops silently), has SentinelOne fetch the threat's malware file(s) into the playbook run's storage and submits it to VMRay. Get Submission Result then waits for the analysis (up to 60 minutes), and the playbook posts the full report with screenshots as alert comments, pushes the IOCs to an IOC collection and lists the suspicious or malicious child samples found inside the file. Before use: set ioc_collection_id on 'Add IOCs to IOC Collection', and select your VMRay1 and SentinelOne accounts.",
+  "description": "Temporary test copy of 'VMRay: Alert Created - Scan SentinelOne file' with a Manual trigger: an analyst runs it on an alert whose first event carries a SentinelOne threatId. Select your VMRay and SentinelOne accounts and set ioc_collection_id after importing.",
   "nodes": {
     "0": {
-      "name": "Alert Created",
+      "name": "Manual Trigger",
       "type": "trigger",
       "outputs": {
         "default": [
-          "2"
+          "1"
         ]
       },
       "position": {
@@ -23,8 +23,27 @@
         "y": 1500
       },
       "module_uuid": "92d8bb47-7c51-445d-81de-ae04edbb6f0a",
-      "trigger_uuid": "785583cf-4377-43ce-a5fb-f4572eb57456",
-      "trigger_configuration_uuid": "ee261702-b5b4-439c-bc21-e30f00ea0c88"
+      "trigger_uuid": "fc26eb9f-b272-4c15-b3bf-ace397c0dc57"
+    },
+    "1": {
+      "name": "Get Alert",
+      "type": "action",
+      "outputs": {
+        "default": [
+          "2"
+        ]
+      },
+      "position": {
+        "x": 2100,
+        "y": 1710
+      },
+      "arguments": {
+        "stix": false,
+        "uuid": "{{ node.0['alert_uuid'] }}"
+      },
+      "action_uuid": "8d189665-5401-4098-8d60-944de9a6199a",
+      "module_uuid": "92d8bb47-7c51-445d-81de-ae04edbb6f0a",
+      "module_configuration_uuid": null
     },
     "2": {
       "name": "Get Events",
@@ -36,13 +55,13 @@
       },
       "position": {
         "x": 2100,
-        "y": 1710
+        "y": 1920
       },
       "arguments": {
         "limit": 1,
-        "query": "alert_short_ids:\"{{ node.0.short_id }}\"",
-        "latest_time": "{{ node.0.last_seen_at }}",
-        "earliest_time": "{{ node.0.first_seen_at }}"
+        "query": "alert_short_ids:\"{{ node.1['short_id'] }}\"",
+        "latest_time": "{{ node.1['last_seen_at'] }}",
+        "earliest_time": "{{ node.1['first_seen_at'] }}"
       },
       "action_uuid": "af0b4355-a428-43d6-991c-d5ff878e17d5",
       "module_uuid": "92d8bb47-7c51-445d-81de-ae04edbb6f0a",
@@ -69,7 +88,7 @@
       "subtype": "condition",
       "position": {
         "x": 2100,
-        "y": 1920
+        "y": 2130
       }
     },
     "4": {
@@ -82,7 +101,7 @@
       },
       "position": {
         "x": 2100,
-        "y": 2130
+        "y": 2340
       },
       "arguments": {
         "timeout": 300,
@@ -115,7 +134,7 @@
       "subtype": "condition",
       "position": {
         "x": 2100,
-        "y": 2340
+        "y": 2550
       }
     },
     "6": {
@@ -131,7 +150,7 @@
       },
       "position": {
         "x": 2100,
-        "y": 2550
+        "y": 2760
       },
       "arguments": {
         "files": "{{ node.4['files'] }}",
@@ -149,7 +168,7 @@
       },
       "position": {
         "x": 1630,
-        "y": 2550
+        "y": 2760
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -171,7 +190,7 @@
       },
       "position": {
         "x": 2570,
-        "y": 2970
+        "y": 3180
       },
       "arguments": {
         "submission_ids": "{{ node.6['submission_ids'] }}",
@@ -190,7 +209,7 @@
       },
       "position": {
         "x": 1630,
-        "y": 2970
+        "y": 3180
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -211,7 +230,7 @@
       },
       "position": {
         "x": 2570,
-        "y": 3180
+        "y": 3390
       },
       "arguments": {
         "report_path": "{{ node.8['report_path'] }}",
@@ -232,7 +251,7 @@
       },
       "position": {
         "x": 2570,
-        "y": 3390
+        "y": 3600
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -264,11 +283,11 @@
       "subtype": "condition",
       "position": {
         "x": 3040,
-        "y": 3600
+        "y": 3810
       }
     },
     "13": {
-      "name": "VMRay: Extract IOCs",
+      "name": "VMRay: Prepare IOCs for Sekoia",
       "type": "action",
       "outputs": {
         "default": [
@@ -277,7 +296,7 @@
       },
       "position": {
         "x": 2570,
-        "y": 3600
+        "y": 3810
       },
       "arguments": {
         "report_path": "{{ node.8['report_path'] }}"
@@ -299,7 +318,7 @@
       "subtype": "foreach",
       "position": {
         "x": 3040,
-        "y": 3810
+        "y": 4020
       }
     },
     "15": {
@@ -310,7 +329,7 @@
       },
       "position": {
         "x": 3510,
-        "y": 4020
+        "y": 4230
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -330,7 +349,7 @@
           "name": "Yes",
           "right": "{{ 0 }}",
           "comparison": ">",
-          "description": "Extract IOCs found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
+          "description": "Prepare IOCs for Sekoia found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
         }
       ],
       "outputs": {
@@ -342,7 +361,7 @@
       "subtype": "condition",
       "position": {
         "x": 2570,
-        "y": 3810
+        "y": 4020
       }
     },
     "17": {
@@ -358,7 +377,7 @@
       "subtype": "foreach",
       "position": {
         "x": 2570,
-        "y": 4020
+        "y": 4230
       }
     },
     "18": {
@@ -369,7 +388,7 @@
       },
       "position": {
         "x": 3040,
-        "y": 4230
+        "y": 4440
       },
       "arguments": {
         "valid_for": 30,
@@ -394,7 +413,7 @@
       },
       "position": {
         "x": 2100,
-        "y": 2760
+        "y": 2970
       },
       "arguments": {
         "submission_ids": "{{ node.6['submission_ids'] }}",
@@ -413,7 +432,7 @@
       },
       "position": {
         "x": 1630,
-        "y": 2760
+        "y": 2970
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -445,7 +464,7 @@
       "subtype": "condition",
       "position": {
         "x": 3510,
-        "y": 3180
+        "y": 3390
       }
     },
     "27": {
@@ -459,7 +478,7 @@
       },
       "position": {
         "x": 3510,
-        "y": 3390
+        "y": 3600
       },
       "arguments": {
         "sample_id": "{{ node.8['sample_ids'][0] }}",
@@ -478,12 +497,12 @@
       },
       "position": {
         "x": 3510,
-        "y": 3600
+        "y": 3810
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
         "author": "VMRay",
-        "content": "**VMRay: {{ node.27['child_count'] }} suspicious or malicious child sample(s)** found inside the submitted file ({{ node.27['total_child_count'] }} child sample(s) in total).\n\n{% for c in node.27['children'][:20] %}- **{{ c['verdict'] }}** `{{ c['name'] | string | replace('`', \"'\") }}` ({{ c['type'] }}, VTI {{ c['vti_score'] }}), sha256 `{{ c['sha256'] }}` — [View in VMRay]({{ c['webif_url'] }})\n{% endfor %}{% if node.27['child_count'] > 20 %}\nAnd {{ node.27['child_count'] - 20 }} more.{% endif %}"
+        "content": "**VMRay: {{ node.27['child_count'] }} suspicious or malicious child sample(s)** found inside the submitted file ({{ node.27['total_child_count'] }} child sample(s) in total).\n\n{% for c in node.27['children'][:20] %}- **{{ c['verdict'] }}** `{{ c['name'] | string | replace('`', \"'\") }}` ({{ c['type'] }}), sha256 `{{ c['sha256'] }}` — [View in VMRay]({{ c['webif_url'] }})\n{% endfor %}{% if node.27['child_count'] > 20 %}\nAnd {{ node.27['child_count'] - 20 }} more.{% endif %}"
       },
       "action_uuid": "0d323de3-a864-4afe-a0c3-e7ff45883d7a",
       "module_uuid": "92d8bb47-7c51-445d-81de-ae04edbb6f0a",

@@ -174,7 +174,7 @@ def group_indicators(indicators: list[Indicator]) -> list[IndicatorGroup]:
 
 
 class ExtractIocs(VMRayAction):
-    name = "Extract IOCs"
+    name = "Prepare IOCs for Sekoia"
     description = (
         "Extract the IOCs of a Build Report as the typed indicators Add IOC to IOC Collection expects, also grouped "
         "by type — every IOC by default (or only the severities chosen), child samples included."

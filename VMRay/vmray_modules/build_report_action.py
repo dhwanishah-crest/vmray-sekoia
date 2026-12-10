@@ -152,7 +152,7 @@ def analysis_verdicts(values: list[str]) -> list[str]:
 
 
 def check_filter(name: str, values: list[str], allowed: tuple[str, ...]) -> None:
-    """A filter whose values are all invalid (e.g. the typo "malicous") is an error, as in Extract IOCs: ignoring
+    """A filter whose values are all invalid (e.g. the typo "malicous") is an error, as in Prepare IOCs for Sekoia: ignoring
     it would silently report everything. A valid value next to an invalid one still filters, and the invalid one
     is ignored."""
     given = [v for v in values if v and v.strip()]
@@ -182,7 +182,7 @@ def build_sample_node(
     data can point back up the tree) is recorded as an error and not built again, so the recursion ends.
 
     A top-level sample (level 0) gets every section. A child sample only gets its IOCs: the comment shows a child
-    as one row of the child tree (from its sample object alone), and Extract IOCs reads its IOCs — its analyses,
+    as one row of the child tree (from its sample object alone), and Prepare IOCs for Sekoia reads its IOCs — its analyses,
     VTIs, MITRE ATT&CK, classifications and threat names are used nowhere, so they are not fetched (the top-level
     sample's classifications and threat names already include its children's)."""
     sample_id = sample["sample_id"]

@@ -1,12 +1,12 @@
 """Models of the report actions: Build Report (and Get Child Sample Report, which returns the same results), Render
-Report and Extract IOCs.
+Report and Prepare IOCs for Sekoia.
 
 Field names on VMRay-sourced models follow the VMRay Platform REST API verbatim, so a field here can always be traced
 straight back to the API. Types are intentionally loose (plain `str` rather than a `Literal`/enum) on any
 VMRay-controlled value whose full set of possibilities was not confirmed against real response bodies (verdict,
 severity, classification strings): a strict Literal would raise on an unseen-but-valid value VMRay adds later.
 
-A report is a nested sample tree (ReportSample). Render Report and Extract IOCs take it as a plain dict.
+A report is a nested sample tree (ReportSample). Render Report and Prepare IOCs for Sekoia take it as a plain dict.
 """
 
 from typing import Any
@@ -130,7 +130,7 @@ class BuildReportResults(BaseModel):
     report_path: str = Field(
         ...,
         description="Path (relative to data_path) of the full report JSON — give it to Render Report and "
-        "Extract IOCs as `report_path`.",
+        "Prepare IOCs for Sekoia as `report_path`.",
     )
     sample_ids: list[int] = Field(default_factory=list, title="Sample IDs", description="Samples in the report.")
     errors: dict[str, str] = Field(

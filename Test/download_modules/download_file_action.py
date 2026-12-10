@@ -1,6 +1,6 @@
 """DownloadFile — download a file from a URL into the playbook run's storage.
 
-Built for testing: download a zip file (for example the EICAR test zip), then give the result's `files` to VMRay1's
+Built for testing: download a zip file (for example the EICAR test zip), then give the result's `files` to VMRay's
 Submit Sample. The file is saved as `download-<8 random hex>-<name>` so two downloads of one run never overwrite each
 other, and it comes back as `[{"path": ...}]`, the shape SentinelOne's Get malwares from threat returns.
 

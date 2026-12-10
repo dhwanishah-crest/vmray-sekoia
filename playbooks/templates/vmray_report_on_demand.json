@@ -1,13 +1,13 @@
 {
-  "name": "VMRay1: Report on demand (Hash + URL)",
+  "name": "VMRay: Report on demand (Hash + URL)",
   "uuid": "9f3bd5d5-e0b9-4dd5-a431-2937c5f98237",
   "tags": [
     "Alerts",
     "Enrichment",
-    "VMRay1"
+    "VMRay"
   ],
   "workspace": "Operation Center",
-  "description": "Run by an analyst on an alert. Extracts the file hashes (file.hash.* / process.hash.*) and the http(s) url.original of the alert's first event. Hashes are looked up in VMRay's existing analyses (no quota); a URL is submitted to VMRay (consumes quota) and Get Submission Result waits for the analysis (up to 60 minutes). For each, the full VMRay report is posted as an alert comment with its screenshots, and the IOCs are pushed to an IOC collection. Before use: select your VMRay1 account on the VMRay1 nodes, and set ioc_collection_id on both 'Add IOCs to IOC Collection' nodes.",
+  "description": "Run by an analyst on an alert. Extracts the file hashes (file.hash.* / process.hash.*) and the http(s) url.original of the alert's first event. Hashes are looked up in VMRay's existing analyses (no quota); a URL is submitted to VMRay (consumes quota) and Get Submission Result waits for the analysis (up to 60 minutes). For each, the full VMRay report is posted as an alert comment with its screenshots, and the IOCs are pushed to an IOC collection. Before use: select your VMRay account on the VMRay nodes, and set ioc_collection_id on both 'Add IOCs to IOC Collection' nodes.",
   "nodes": {
     "0": {
       "name": "Manual Trigger",
@@ -245,7 +245,7 @@
       "module_configuration_uuid": null
     },
     "13": {
-      "name": "VMRay: Extract IOCs (Hash)",
+      "name": "VMRay: Prepare IOCs for Sekoia (Hash)",
       "type": "action",
       "outputs": {
         "default": [
@@ -410,7 +410,7 @@
       "module_configuration_uuid": null
     },
     "21": {
-      "name": "VMRay: Extract IOCs (URL)",
+      "name": "VMRay: Prepare IOCs for Sekoia (URL)",
       "type": "action",
       "outputs": {
         "default": [
@@ -600,7 +600,7 @@
           "name": "Yes",
           "right": "{{ 0 }}",
           "comparison": ">",
-          "description": "Extract IOCs found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
+          "description": "Prepare IOCs for Sekoia found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
         }
       ],
       "outputs": {
@@ -624,7 +624,7 @@
           "name": "Yes",
           "right": "{{ 0 }}",
           "comparison": ">",
-          "description": "Extract IOCs found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
+          "description": "Prepare IOCs for Sekoia found no indicator to push — a Foreach rejects an empty list (\"Foreach input is not a list\")"
         }
       ],
       "outputs": {

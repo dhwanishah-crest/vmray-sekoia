@@ -1,8 +1,8 @@
-# VMRay1
+# VMRay
 
 VMRay Platform - Agentless hypervisor-based sandbox for malware detonation, VTI scoring and IOC extraction.
 
-VMRay1 sends files and URLs to VMRay and brings the results back into Sekoia.io playbooks: submit a file (fetched from an EDR such as SentinelOne) or a URL, follow the analysis, read any part of the result (IOCs, MITRE ATT&CK techniques, threat identifiers, screenshots, VMRay's own report, the files found inside the sample), or build the full report and post it on the alert as a comment with screenshots, and push the indicators found to a Sekoia IOC collection. It installs next to the original VMRay integration and does not replace it.
+VMRay sends files and URLs to VMRay and brings the results back into Sekoia.io playbooks: submit a file (fetched from an EDR such as SentinelOne) or a URL, follow the analysis, read any part of the result (IOCs, MITRE ATT&CK techniques, threat identifiers, screenshots, VMRay's own report, the files found inside the sample), or build the full report and post it on the alert as a comment with screenshots, and push the indicators found to a Sekoia IOC collection. It installs next to the original VMRay integration and does not replace it.
 
 ## Configuration
 
@@ -16,14 +16,14 @@ URL ─────────► Submit URL ────┤                   
                               ├─► Get Submission Result ─► sample ┼─► Get Sample Screenshots / Report, Get Analysis Archive
                               │        (completed)                ├─► Get Child Samples ─► Get Child Sample Report
   (waits for the analysis)    │                                   └─► Build Report ─► Render Report ─► alert comment
-hashes ──► Get Samples By Hash ──────────────────────────────────────────────────────► Extract IOCs ─► IOC collection
+hashes ──► Get Samples By Hash ──────────────────────────────────────────────────────► Prepare IOCs for Sekoia ─► IOC collection
 ```
 
 1. **Get something to analyse.** An EDR action such as SentinelOne's "Get malwares from threat" saves a file on the playbook run's storage and returns `files`, a list of `{"path": ...}`. Or use a URL, or look hashes up with `Get Samples By Hash` (no quota).
 2. **Submit it.** `Submit Sample` / `Submit URL` start the analysis and return at once with the submission IDs. Submitting consumes quota.
 3. **Follow it.** `Get Submission Result` waits until the submissions have finished and returns them (`completed`, or `failed` when one failed or the wait timed out). One block covers the whole wait, because a playbook has no loop.
 4. **Read the result.** Take only what you need with the `Get Sample ...` actions, look inside the sample with `Get Child Samples` and `Get Sample Relations`, or have `Build Report` gather everything into one JSON file on the run's storage. Only the file's path travels between nodes: a report with screenshots is far larger than Sekoia accepts as an action argument (SYM216).
-5. **Use the report.** `Render Report` turns it into the alert comment; `Extract IOCs` turns it into indicators for an IOC collection. Neither calls VMRay or Sekoia.
+5. **Use the report.** `Render Report` turns it into the alert comment; `Prepare IOCs for Sekoia` turns it into indicators for an IOC collection. Neither calls VMRay or Sekoia.
 
 ## Actions
 
@@ -46,7 +46,7 @@ hashes ──► Get Samples By Hash ──────────────�
 | | Get Child Sample Report | the full report of one child | - | no |
 | The alert report | Build Report | gathers everything into one report file | - | no |
 | | Render Report | turns the report into the alert comment | - | no |
-| | Extract IOCs | turns the report into typed indicators | - | no |
+| | Prepare IOCs for Sekoia | turns the report into typed indicators | - | no |
 
 An action with no branch column entry has a single exit. Names in the playbook editor are the ones above; the names in
 backticks in the sections below are the action's technical name.
@@ -63,8 +63,8 @@ for (`N` is the node that produced the field):
 | Get Submission Result, Get Samples By Hash | `sample_ids` | any Get Sample action, Get Child Samples | `sample_id` | `{{ node.N['sample_ids'][0] }}` |
 | the same | `submission_ids` | any Get Sample action, Get Child Samples | `submission_id` | `{{ node.N['submission_ids'][0] }}` |
 | the same | `submission_ids` or `sample_ids` | Build Report | `submission_ids` or `sample_ids` | `{{ node.N['submission_ids'] }}` |
-| Build Report, Get Child Sample Report | `report_path` | Render Report, Extract IOCs | `report_path` | `{{ node.N['report_path'] }}` |
-| Extract IOCs | `indicator_groups` | Foreach, then Add IOC to IOC Collection | per group | `{{ node.F.default.value['indicators'] }}` |
+| Build Report, Get Child Sample Report | `report_path` | Render Report, Prepare IOCs for Sekoia | `report_path` | `{{ node.N['report_path'] }}` |
+| Prepare IOCs for Sekoia | `indicator_groups` | Foreach, then Add IOC to IOC Collection | per group | `{{ node.F.default.value['indicators'] }}` |
 | Get Child Samples | `sample_ids` | Foreach, then Get Child Sample Report | `child_sample_id` | `{{ node.F.default.value }}` |
 | Get Child Samples | `sample_id` | Get Child Sample Report | `parent_sample_id` | `{{ node.N['sample_id'] }}` |
 | Get Sample Screenshots | `screenshots[].analysis_id` | Get Analysis Archive | `analysis_id` | `{{ node.N['screenshots'][0]['analysis_id'] }}` |
@@ -281,7 +281,7 @@ Turns a report into the alert comment, laid out like VMRay's own report.
 
 Every value that comes from the analysed sample (filenames, URLs, IOC values, rule text) is escaped, so a crafted sample cannot inject links, remote images or markup into the comment.
 
-### `ExtractIocs` — Extract IOCs
+### `ExtractIocs` — Prepare IOCs for Sekoia
 
 Extracts a report's IOCs as indicators for Sekoia's "Add IOC to IOC Collection" action.
 
@@ -306,14 +306,14 @@ Extracts a report's IOCs as indicators for Sekoia's "Add IOC to IOC Collection" 
 
 | Template | Trigger | Use |
 |---|---|---|
-| `vmray1_report_on_demand.json` | Manual - an analyst runs it on an alert | Hashes and URL in one playbook: reads the file/process hashes and the http(s) `url.original` of the alert's first event. Hashes are looked up with Get Samples By Hash (no quota; unknown ones are listed in a comment), the URL goes through Submit URL and Get Submission Result; each branch then posts its report with screenshots and pushes its IOCs |
-| `vmray1_scan_url.json` | Manual - an analyst runs it on an alert | Scans a URL (the EICAR test file by default; set your own on "VMRay: Submit URL"). Needs no EDR |
-| `vmray1_sentinelone_demo.json` | Alert Created | Fetches a SentinelOne threat's file from the endpoint and scans it |
-| `vmray1_sentinelone_manual_tmp.json` | Manual - an analyst runs it on an alert | Same steps as the Alert Created one, for testing: run it on an alert whose first event carries a SentinelOne threat ID |
+| `vmray_report_on_demand.json` | Manual - an analyst runs it on an alert | Hashes and URL in one playbook: reads the file/process hashes and the http(s) `url.original` of the alert's first event. Hashes are looked up with Get Samples By Hash (no quota; unknown ones are listed in a comment), the URL goes through Submit URL and Get Submission Result; each branch then posts its report with screenshots and pushes its IOCs |
+| `vmray_scan_url.json` | Manual - an analyst runs it on an alert | Scans a URL (the EICAR test file by default; set your own on "VMRay: Submit URL"). Needs no EDR |
+| `vmray_sentinelone_demo.json` | Alert Created | Fetches a SentinelOne threat's file from the endpoint and scans it |
+| `vmray_sentinelone_manual_tmp.json` | Manual - an analyst runs it on an alert | Same steps as the Alert Created one, for testing: run it on an alert whose first event carries a SentinelOne threat ID |
 
 All three work the same way after the file or URL is submitted: `Submit Sample` / `Submit URL` start the analysis and return at once, and one `Get Submission Result` waits for it (up to 60 minutes). `completed` goes on to `Build Report` → `Render Report` → Comment Alert, then the screenshot comments and the IOC push. A `Get Child Samples` branch (suspicious or worse, up to 10 levels) also posts a comment listing the dangerous files VMRay found inside the submitted file. When VMRay refuses the submission, finishes with an error, or is still analysing when the wait ends, a comment says so with the submission IDs. Each Foreach (screenshot comments, IOC types) sits behind a condition that skips it when its list is empty - Sekoia rejects a Foreach over an empty list ("Foreach input is not a list").
 
-**After creating a playbook from a template:** select your VMRay1 account on the VMRay1 nodes, and set `ioc_collection_id` on "Add IOCs to IOC Collection". For the SentinelOne ones, also select your SentinelOne account (its API user needs the permission to fetch threat files, and the endpoint's agent must be online) and consider limiting the trigger to SentinelOne rules: every file or URL submitted consumes quota.
+**After creating a playbook from a template:** select your VMRay account on the VMRay nodes, and set `ioc_collection_id` on "Add IOCs to IOC Collection". For the SentinelOne ones, also select your SentinelOne account (its API user needs the permission to fetch threat files, and the endpoint's agent must be online) and consider limiting the trigger to SentinelOne rules: every file or URL submitted consumes quota.
 
 ## Known limitations
 

@@ -5,7 +5,7 @@ by category, with a count of each. `ioc_severity_filter` asks VMRay for only one
 'malicious' / 'suspicious'; none or both returns both). Costs no quota.
 
 Takes the `found` branch when VMRay returned at least one IOC and `not_found` otherwise. To push them to an IOC
-collection use Extract IOCs, which takes a Build Report result.
+collection use Prepare IOCs for Sekoia, which takes a Build Report result.
 """
 
 from typing import Any

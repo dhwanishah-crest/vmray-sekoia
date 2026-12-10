@@ -1,5 +1,5 @@
 [project]
-name = "automation-module-vmray1"
+name = "automation-module-vmray"
 version = "1.5.0"
 description = "VMRay Platform sandbox integration for Sekoia"
 authors = []

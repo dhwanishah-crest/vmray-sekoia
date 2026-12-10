@@ -60,7 +60,7 @@
     "description": "Only a summary travels inline. The report itself \u2014 screenshots included \u2014 can be megabytes, far over\nSekoia's limit on action arguments (SYM216), so it is written to data_path and passed on as a file.",
     "properties": {
       "report_path": {
-        "description": "Path (relative to data_path) of the full report JSON \u2014 give it to Render Report and Extract IOCs as `report_path`.",
+        "description": "Path (relative to data_path) of the full report JSON \u2014 give it to Render Report and Prepare IOCs for Sekoia as `report_path`.",
         "title": "Report Path",
         "type": "string"
       },

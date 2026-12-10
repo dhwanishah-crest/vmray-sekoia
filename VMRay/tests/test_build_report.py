@@ -268,7 +268,7 @@ def test_an_invalid_value_next_to_a_valid_one_is_ignored(requests_mock):
 
 
 def test_a_child_sample_only_gets_its_sample_object_and_iocs(requests_mock):
-    """The comment shows a child as one tree row and Extract IOCs reads its IOCs: nothing else is fetched."""
+    """The comment shows a child as one tree row and Prepare IOCs for Sekoia reads its IOCs: nothing else is fetched."""
     mock_full_sample(requests_mock, 42, children=[43])
     mock_full_sample(requests_mock, 43)
 
@@ -610,7 +610,7 @@ def test_one_odd_sample_does_not_cost_the_others(requests_mock):
     assert "41" in result["errors"]
 
 
-# -- load_report: the report file Render Report and Extract IOCs read ---------------------------------------
+# -- load_report: the report file Render Report and Prepare IOCs for Sekoia read ---------------------------------------
 
 
 @pytest.mark.parametrize(

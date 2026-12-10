@@ -2,7 +2,7 @@
 
 Helpers for testing Sekoia.io playbooks. One action so far: **Download File**, which saves a file from a URL (for
 example a zip) in the playbook run's storage, in the same format SentinelOne's "Get malwares from threat" uses. It
-exists so the VMRay1 actions can be tried on any file, without an EDR.
+exists so the VMRay actions can be tried on any file, without an EDR.
 
 ## Configuration
 
@@ -37,7 +37,7 @@ empty, cut off, refused address) fails the action with the reason.
 The address is resolved once to check it and again when the connection is made, so a server that answers differently
 the second time (DNS rebinding) is not stopped. It is a test tool: do not point it at servers you do not trust.
 
-## Using it with VMRay1
+## Using it with VMRay
 
 ```
 Download File ──► Submit Sample ──► Get Submission Result ──► Build Report ──► Get Sample ... actions
@@ -46,8 +46,8 @@ Download File ──► Submit Sample ──► Get Submission Result ──► 
 
 | From | Field | To | Input | Expression |
 |---|---|---|---|---|
-| Download File | `files` | VMRay1 Submit Sample | `files` | `{{ node.N['files'] }}` |
-| Submit Sample | `submission_ids` | VMRay1 Get Submission Result | `submission_ids` | `{{ node.N['submission_ids'] }}` |
+| Download File | `files` | VMRay Submit Sample | `files` | `{{ node.N['files'] }}` |
+| Submit Sample | `submission_ids` | VMRay Get Submission Result | `submission_ids` | `{{ node.N['submission_ids'] }}` |
 
 Files to try (every file submitted to VMRay consumes quota):
 
@@ -64,8 +64,8 @@ the repository to stay public.
 
 ### The test playbook
 
-`playbooks/templates/test_download_and_scan_archive.json` ("Test: Download and scan an archive") runs every VMRay1
-action on that archive: Download File, Submit Sample, Get Submission Result, Build Report, Render Report, Extract IOCs,
+`playbooks/templates/test_download_and_scan_archive.json` ("Test: Download and scan an archive") runs every VMRay
+action on that archive: Download File, Submit Sample, Get Submission Result, Build Report, Render Report, Prepare IOCs for Sekoia,
 two Get Samples By Hash (one known hash, one unknown), Get Sample IOCs, VTIs, Mitre Attack Techniques, Screenshots,
 Get Analysis Archive, Get Sample Report, Get Child Samples, Get Child Sample Report and Get Sample Relations. Change the
 URL on the Download File node to try another zip.
@@ -78,6 +78,6 @@ uv run pytest tests/
 uv run ruff check . && uv run ruff format --check . && uv run mypy .
 ```
 
-The action manifest (`action_download_file.json`) is generated from the code, as in VMRay1; a test fails when it no
+The action manifest (`action_download_file.json`) is generated from the code, as in VMRay; a test fails when it no
 longer matches the models. Code is in `download_modules/` (`download_helpers.py` does the download and the checks,
 `download_file_action.py` is the action, `download_models.py` its inputs and results).

@@ -16,11 +16,11 @@ Look up file hashes in VMRay, detonate URLs or scan files from a Sekoia.io playb
 ### In Sekoia.io: Connect the VMRay integration
 
 4. In Sekoia.io, open `Integrations` from the sidebar.
-5. Search for `VMRay1` and select the VMRay1 integration from the results.
+5. Search for `VMRay` and select the VMRay integration from the results.
 6. Click `Show accounts`, then `Connect an account`.
 7. Fill in the `Add new account` form:
 
-    - `Give a name to this account`: a label of your choice (e.g. `VMRay1`).
+    - `Give a name to this account`: a label of your choice (e.g. `VMRay`).
     - `Base URL`: the URL of your VMRay Platform, e.g. `https://eu.cloud.vmray.com`.
     - `Api Key`: the API key created in VMRay.
     - `Verify SSL`: keep it enabled. Disable it only for an on-premises appliance with a self-signed certificate.
@@ -29,7 +29,7 @@ Look up file hashes in VMRay, detonate URLs or scan files from a Sekoia.io playb
 
 ### In Sekoia.io: Use the VMRay actions in a playbook
 
-8. Open or create a playbook, add the VMRay1 actions, and select the VMRay1 account you just connected in each one's `Account` tab. A typical chain:
+8. Open or create a playbook, add the VMRay actions, and select the VMRay account you just connected in each one's `Account` tab. A typical chain:
 
     - `Get Samples By Hash` (file hashes of the alert) or `Submit URL` (a URL of the alert), or
     - an EDR action such as SentinelOne's `Get malwares from threat`, which puts the file in the run's storage,
@@ -38,6 +38,6 @@ Look up file hashes in VMRay, detonate URLs or scan files from a Sekoia.io playb
     - optionally `Get Child Samples` on the file's `sample_ids` to see what VMRay found inside it (a `has_children` branch skips the rest when there is nothing), and `Get Child Sample Report` for one chosen child,
     - then `Build Report` with the `sample_ids` or `submission_ids` they return,
     - then `Render Report` and the Sekoia.io `Comment Alert` action to post the report on the alert, with a `Foreach` over `screenshot_comments` for the screenshots,
-    - and `Extract IOCs` with the Sekoia.io `Add IOC to IOC Collection` action to push the indicators, with a `Foreach` over `indicator_groups`.
+    - and `Prepare IOCs for Sekoia` with the Sekoia.io `Add IOC to IOC Collection` action to push the indicators, with a `Foreach` over `indicator_groups`.
 
-Ready-made playbooks are in `playbooks/templates/`: "VMRay1: Scan URL" (run by an analyst, needs no EDR), "VMRay1: Alert Created - Scan SentinelOne file", which scans the file of a SentinelOne threat, and a Manual-trigger copy of it for testing. After creating a playbook from one, select your VMRay1 account on the VMRay1 nodes and set the IOC collection on `Add IOCs to IOC Collection`. Every file submitted consumes quota.
+Ready-made playbooks are in `playbooks/templates/`: "VMRay: Scan URL" (run by an analyst, needs no EDR), "VMRay: Alert Created - Scan SentinelOne file", which scans the file of a SentinelOne threat, and a Manual-trigger copy of it for testing. After creating a playbook from one, select your VMRay account on the VMRay nodes and set the IOC collection on `Add IOCs to IOC Collection`. Every file submitted consumes quota.

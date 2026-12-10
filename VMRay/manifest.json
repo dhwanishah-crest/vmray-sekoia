@@ -30,8 +30,8 @@
     ]
   },
   "description": "VMRay Platform \u2014 Agentless hypervisor-based sandbox for malware detonation, VTI scoring and IOC extraction",
-  "name": "VMRay1",
-  "slug": "vmray1",
+  "name": "VMRay",
+  "slug": "vmray",
   "categories": [
     "Threat Intelligence"
   ],
