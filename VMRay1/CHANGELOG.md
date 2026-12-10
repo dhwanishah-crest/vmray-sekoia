@@ -5,20 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2026-12-10 - 1.6.2
 
 ### Changed
-- Comment order in the alert, for every playbook template: Sekoia lists the newest comment on top, so the comments are posted bottom to top. Order in the alert, top to bottom: the VMRay report, then "VMRay Screenshots (1/N)" to "(N/N)", then the child samples comment. The Scan URL and the two SentinelOne playbooks now post the child samples comment before the screenshots and the report (it was on a parallel branch and could land above the report); the archive test playbook posts the report last, after every Get action. No playbook posts a comment after the report. Playbooks only: the module code and version are unchanged
+- The screenshots request uses the query parameter `filename` instead of `filenames`: `GET /rest/analysis/{id}/archive?filename=screenshots`. This applies to Build Report, Get Child Sample Report and Get Sample Screenshots
+- Comment order in the alert, for every playbook template: Sekoia lists the newest comment on top, so the comments are posted bottom to top. Order in the alert, top to bottom: the VMRay report, then "VMRay Screenshots (1/N)" to "(N/N)", then the child samples comment. The Scan URL and the two SentinelOne playbooks now post the child samples comment before the screenshots and the report (it was on a parallel branch and could land above the report); the archive test playbook posts the report last, after every Get action. No playbook posts a comment after the report. Applies to the playbook templates
 
 ## 2026-12-10 - 1.6.1
 
 ### Fixed
-- The screenshots ZIP is read only from its `screenshots/` folder. If VMRay ignores the `filenames` filter and sends the whole archive, its logs and reports are no longer taken for images. A ZIP that holds files but nothing under `screenshots/` is now reported in the report's partial data warning, with the names of the files it holds, instead of looking like an analysis without screenshots
+- The screenshots ZIP is read only from its `screenshots/` folder. If VMRay ignores the `filename` filter and sends the whole archive, its logs and reports are no longer taken for images. A ZIP that holds files but nothing under `screenshots/` is now reported in the report's partial data warning, with the names of the files it holds, instead of looking like an analysis without screenshots
 
 ## 2026-12-10 - 1.6.0
 
 ### Changed
-- Screenshots are downloaded with one call per analysis, `GET /rest/analysis/{id}/archive?filenames=screenshots` (a ZIP of the `screenshots/` folder), instead of reading `logs/summary.json` and then fetching each image. This applies to Build Report, Get Child Sample Report and Get Sample Screenshots. A ZIP is refused when it is over 100 MB or unpacks to over 300 MB
+- Screenshots are downloaded with one call per analysis, `GET /rest/analysis/{id}/archive?filename=screenshots` (a ZIP of the `screenshots/` folder), instead of reading `logs/summary.json` and then fetching each image. This applies to Build Report, Get Child Sample Report and Get Sample Screenshots. A ZIP is refused when it is over 100 MB or unpacks to over 300 MB
 - The playbook templates post the screenshot comments first, in reverse, and the report comment last (after the Foreach over `screenshot_comments` has finished). Sekoia lists the newest comment on top, so the report is now above its screenshots, and "VMRay Screenshots (1/N)" comes right under it
 - The VTI score is no longer shown in the alert comment: the VMRay Threat Identifiers table has no Score column (still sorted strongest first) and the child samples comment no longer prints it
 - The integration is displayed as VMRay (was VMRay1); its slug, folder (`VMRay1/`) and UUID are unchanged, so an installed integration updates in place. The playbook templates are named `vmray_*.json`

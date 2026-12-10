@@ -354,14 +354,14 @@ class VMRayClient:
         return self._filter_analyses_by_verdict(analyses, verdicts)
 
     def get_analysis_screenshots(self, analysis_id: int) -> list[tuple[str, bytes]]:
-        """Every screenshot of an analysis, in ONE call: GET /rest/analysis/{id}/archive?filenames=screenshots, a ZIP
+        """Every screenshot of an analysis, in ONE call: GET /rest/analysis/{id}/archive?filename=screenshots, a ZIP
         of the archive's `screenshots/` folder. Returns [(name, image bytes)], the name relative to that folder, in
         the ZIP's order. An analysis without screenshots (HTTP 404, e.g. a static analysis) raises BadResponseError
         with status 404; a ZIP that holds no file gives an empty list."""
         content = self._download(
             self._analysis_archive_whole.format(analysis_id=analysis_id),
             _SCREENSHOTS_MAX_ZIP_BYTES,
-            params={"filenames": _SCREENSHOTS_FOLDER},
+            params={"filename": _SCREENSHOTS_FOLDER},
         )[0]
         try:
             archive = zipfile.ZipFile(io.BytesIO(content))

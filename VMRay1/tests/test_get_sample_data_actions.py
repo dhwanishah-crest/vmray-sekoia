@@ -229,7 +229,7 @@ def mock_archive(requests_mock, analysis_id, screenshots=None, status=200, conte
         response = {"content": content}
     else:
         response = {"status_code": status, "json": {"error_msg": "not found" if status == 404 else "boom"}}
-    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filenames=screenshots", **response)
+    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filename=screenshots", **response)
 
 
 def test_screenshots_are_saved_as_files_and_returned_as_paths(requests_mock):

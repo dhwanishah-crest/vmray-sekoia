@@ -321,7 +321,7 @@ def mock_screenshot_sample(requests_mock, sample_id, analyses, shots_by_analysis
 
 
 def screenshots_zip(shots):
-    """What VMRay answers to GET /analysis/{id}/archive?filenames=screenshots: a ZIP of the screenshots/ folder."""
+    """What VMRay answers to GET /analysis/{id}/archive?filename=screenshots: a ZIP of the screenshots/ folder."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
         for name, content in shots.items():
@@ -332,7 +332,7 @@ def screenshots_zip(shots):
 def mock_screenshots_zip(requests_mock, analysis_id, shots=None, **response):
     """The one call that downloads every screenshot of an analysis (a ZIP, or `response` to change the answer)."""
     response = response or {"content": screenshots_zip(shots or {})}
-    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filenames=screenshots", **response)
+    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filename=screenshots", **response)
 
 
 def archive_calls(requests_mock):
@@ -410,7 +410,7 @@ def test_all_screenshots_of_an_analysis_come_in_one_call(requests_mock):
 
     assert archive_calls(requests_mock) == ["/rest/analysis/1/archive"]  # no summary.json, no file-by-file download
     call = next(r for r in requests_mock.request_history if r.path.endswith("/archive"))
-    assert call.qs == {"filenames": ["screenshots"]}
+    assert call.qs == {"filename": ["screenshots"]}
 
 
 def test_screenshots_that_cannot_be_downloaded_are_named_in_errors(requests_mock):

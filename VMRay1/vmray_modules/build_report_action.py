@@ -7,7 +7,7 @@ screenshots, then recurses into child samples down to `max_recursion_depth`. Chi
 the rest of their sections is used nowhere. Every call is made one after another.
 
 Screenshots: per analysis (newest first), download its `screenshots/` folder from the analysis archive in one call
-(GET /rest/analysis/{id}/archive?filenames=screenshots, a ZIP), compress each image to JPEG and embed it as
+(GET /rest/analysis/{id}/archive?filename=screenshots, a ZIP), compress each image to JPEG and embed it as
 base64. Sekoia has no attachment API, so embedding is the only way a screenshot reaches the alert comment. There is
 no report-wide size budget: RenderReport splits the screenshots across as many comments as they need. Screenshots
 that cannot be downloaded, or an image that cannot be read, are named in the sample's `errors`.

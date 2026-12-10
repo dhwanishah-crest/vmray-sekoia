@@ -162,7 +162,7 @@ The VMRay Threat Identifiers of a sample (`GET /rest/sample/{id}/vtis`). Costs n
 
 ### `GetSampleScreenshots` - Get Sample Screenshots
 
-Saves the screenshots VMRay took while analysing a sample as files on the playbook run's storage. It reads the analyses of the sample's latest submission, newest first, and downloads each one's screenshots in a single call (`GET /rest/analysis/{id}/archive?filenames=screenshots`, a ZIP of the archive's `screenshots/` folder): no `logs/summary.json` and no file-by-file download. Costs no quota.
+Saves the screenshots VMRay took while analysing a sample as files on the playbook run's storage. It reads the analyses of the sample's latest submission, newest first, and downloads each one's screenshots in a single call (`GET /rest/analysis/{id}/archive?filename=screenshots`, a ZIP of the archive's `screenshots/` folder): no `logs/summary.json` and no file-by-file download. Costs no quota.
 
 | Argument | Default | Notes |
 |---|---|---|
@@ -244,7 +244,7 @@ The heavy lifting. Takes `sample_ids` or `submission_ids` (from `GetSubmissionRe
 
 `include_screenshots` covers the top-level samples only: child samples' screenshots would multiply the comments for little value. In both filters, a value outside the allowed ones is ignored when a valid one is also given; a filter with no valid value (e.g. the typo `malicous`) fails the action, as in `ExtractIocs`.
 
-Screenshots are downloaded from each analysis archive in one call (`GET /rest/analysis/{id}/archive?filenames=screenshots`, a ZIP of the `screenshots/` folder), scaled to at most 800 px wide and re-encoded as JPEG, then embedded as base64 - Sekoia has no attachment API, so this is the only way they reach the alert. Every screenshot is kept; an image that cannot be read, or an analysis whose screenshots cannot be downloaded, is named in the sample's "Partial data" note. An analysis without screenshots (VMRay answers 404), such as a static analysis, simply has none.
+Screenshots are downloaded from each analysis archive in one call (`GET /rest/analysis/{id}/archive?filename=screenshots`, a ZIP of the `screenshots/` folder), scaled to at most 800 px wide and re-encoded as JPEG, then embedded as base64 - Sekoia has no attachment API, so this is the only way they reach the alert. Every screenshot is kept; an image that cannot be read, or an analysis whose screenshots cannot be downloaded, is named in the sample's "Partial data" note. An analysis without screenshots (VMRay answers 404), such as a static analysis, simply has none.
 
 A failing section lands in that sample's `errors` and every other section is still filled; a sample or submission that cannot be fetched at all lands in the report's `errors`.
 

@@ -1,7 +1,7 @@
 """GetSampleScreenshots — save the screenshots VMRay took while analysing a sample.
 
 Reads the analyses of the sample's latest submission, newest first, and for each one downloads the `screenshots/`
-folder of its analysis archive in one call (GET /rest/analysis/{id}/archive?filenames=screenshots, a ZIP), then saves
+folder of its analysis archive in one call (GET /rest/analysis/{id}/archive?filename=screenshots, a ZIP), then saves
 each screenshot as a file on the playbook run's data path and returns the paths as `files` (`[{"path": ...}]`, the
 shape the other file actions take). The images are saved as VMRay
 has them: nothing is embedded in the result, which would be far larger than Sekoia accepts as an action result.

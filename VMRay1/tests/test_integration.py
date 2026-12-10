@@ -164,7 +164,7 @@ class FakeVMRay:
             with zipfile.ZipFile(buf, "w") as zipped:
                 for name in ("001.png", "002.png"):
                     zipped.writestr(f"screenshots/{name}", png())
-            m.get(f"{archive}?filenames=screenshots", content=buf.getvalue())
+            m.get(f"{archive}?filename=screenshots", content=buf.getvalue())
         else:
             m.get(re.compile(rf"{re.escape(archive)}.*"), status_code=404, json={"result": "error", "error_msg": "x"})
 
