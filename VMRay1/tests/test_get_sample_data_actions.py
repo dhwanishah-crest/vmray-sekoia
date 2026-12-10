@@ -1,8 +1,9 @@
 """Get Sample IOCs, Mitre Attack Techniques, VTIs, Screenshots, Get Sample Report and Get Analysis Archive."""
 
 import hashlib
+import io
 import json
-import re
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -215,15 +216,20 @@ def mock_analyses(requests_mock, sample_id, analyses):
     requests_mock.get(f"{BASE_URL}/rest/analysis/submission/700", json=ok(analyses))
 
 
-def mock_archive(requests_mock, analysis_id, screenshots=None, status=200):
-    summary = {"screenshots": [{"screenshot_archive_path": p} for p in (screenshots or [])]}
-    requests_mock.get(
-        f"{BASE_URL}/rest/analysis/{analysis_id}/archive/logs/summary.json",
-        status_code=status,
-        json=summary if status == 200 else {"error_msg": "not found"},
-    )
-    for path in screenshots or []:
-        requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive/{path}", content=f"png:{path}".encode())
+def mock_archive(requests_mock, analysis_id, screenshots=None, status=200, content=None):
+    """The one call that downloads the screenshots of an analysis: a ZIP holding each path of `screenshots`, whose
+    bytes are `png:<path>`. `content` replaces the answer, a `status` other than 200 makes it an error."""
+    if content is None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as archive:
+            for path in screenshots or []:
+                archive.writestr(path, f"png:{path}".encode())
+        content = buf.getvalue()
+    if status == 200:
+        response = {"content": content}
+    else:
+        response = {"status_code": status, "json": {"error_msg": "not found" if status == 404 else "boom"}}
+    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filenames=screenshots", **response)
 
 
 def test_screenshots_are_saved_as_files_and_returned_as_paths(requests_mock):
@@ -250,7 +256,7 @@ def test_the_newest_analysis_comes_first_and_max_screenshots_stops_the_search(re
         [{"analysis_id": 1, "analysis_created": "2026-01-01"}, {"analysis_id": 2, "analysis_created": "2026-06-01"}],
     )
     mock_archive(requests_mock, 2, ["screenshots/new1.png", "screenshots/new2.png"])
-    older = requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", json={"screenshots": []})
+    older = mock_archive(requests_mock, 1, ["screenshots/old.png"])
 
     result = make(GetSampleScreenshots).run({"sample_id": 42, "max_screenshots": 2})
 
@@ -258,7 +264,7 @@ def test_the_newest_analysis_comes_first_and_max_screenshots_stops_the_search(re
     assert older.call_count == 0  # enough were saved already: the older analysis is not even read
 
 
-def test_an_analysis_without_a_screenshot_list_is_not_an_error(requests_mock):
+def test_an_analysis_without_screenshots_is_not_an_error(requests_mock):
     mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
     mock_archive(requests_mock, 1, status=404)
     action = make(GetSampleScreenshots)
@@ -269,27 +275,29 @@ def test_an_analysis_without_a_screenshot_list_is_not_an_error(requests_mock):
     assert action.outputs == {"not_found": True}
 
 
-def test_a_screenshot_that_cannot_be_read_is_reported_and_the_others_are_saved(requests_mock):
-    mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
-    mock_archive(requests_mock, 1, ["screenshots/a.png", "screenshots/b.png"])
-    requests_mock.get(
-        f"{BASE_URL}/rest/analysis/1/archive/screenshots/a.png", status_code=500, json={"error_msg": "boom"}
+def test_an_analysis_whose_screenshots_cannot_be_downloaded_is_reported_and_the_others_are_saved(requests_mock):
+    mock_analyses(
+        requests_mock,
+        42,
+        [{"analysis_id": 1, "analysis_created": "2026-01-01"}, {"analysis_id": 2, "analysis_created": "2026-06-01"}],
     )
+    mock_archive(requests_mock, 2, status=500)
+    mock_archive(requests_mock, 1, ["screenshots/b.png"])
 
     result = make(GetSampleScreenshots).run({"sample_id": 42})
 
     assert [s["name"] for s in result["screenshots"]] == ["b.png"]
-    assert "boom" in result["errors"]["screenshot:1/a.png"]
+    assert "boom" in result["errors"]["screenshots:2"]
 
 
-def test_a_screenshot_list_that_cannot_be_read_is_reported(requests_mock):
+def test_an_answer_that_is_not_a_zip_is_reported(requests_mock):
     mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", content=b"not json")
+    mock_archive(requests_mock, 1, content=b"not a zip")
 
     result = make(GetSampleScreenshots).run({"sample_id": 42})
 
     assert result["found"] is False
-    assert "screenshot list could not be read" in result["errors"]["screenshots:1"]
+    assert "not a valid ZIP" in result["errors"]["screenshots:1"]
 
 
 def test_an_odd_screenshot_name_is_saved_under_a_safe_file_name(requests_mock):
@@ -304,22 +312,19 @@ def test_an_odd_screenshot_name_is_saved_under_a_safe_file_name(requests_mock):
     assert action.data_path.joinpath(filename).exists()
 
 
-@pytest.mark.parametrize("path", ["screenshots/../../user/me", "../x.png", "/etc/passwd"])
-def test_a_screenshot_path_outside_the_archive_is_never_requested(requests_mock, path):
-    """A client collapses ".." in a URL, so such a path would otherwise ask VMRay for some other endpoint."""
+@pytest.mark.parametrize("member", ["screenshots/../../user/me.png", "../x.png", "/etc/passwd"])
+def test_a_screenshot_name_that_climbs_out_is_saved_inside_the_run_storage(requests_mock, member):
+    """A ZIP member name is never used as a path: the file is written under a generated safe name."""
     mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
-    requests_mock.get(
-        f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json",
-        json={"screenshots": [{"screenshot_archive_path": path}, {"screenshot_archive_path": "screenshots/ok.png"}]},
-    )
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/screenshots/ok.png", content=b"png")
-    elsewhere = requests_mock.get(re.compile(rf"{BASE_URL}/rest/(user|analysis/1/x).*"), json={})
+    mock_archive(requests_mock, 1, [member, "screenshots/ok.png"])
+    action = make(GetSampleScreenshots)
 
-    result = make(GetSampleScreenshots).run({"sample_id": 42})
+    result = action.run({"sample_id": 42})
 
-    assert [s["name"] for s in result["screenshots"]] == ["ok.png"]
-    assert result["errors"][f"screenshot:1/{path}"] == "not a path inside the analysis archive"
-    assert elsewhere.call_count == 0
+    assert len(result["files"]) == 2
+    for file in result["files"]:
+        assert "/" not in file["path"] and ".." not in file["path"]
+        assert action.data_path.joinpath(file["path"]).resolve().parent == action.data_path.resolve()
 
 
 # ---- Get Analysis Archive ----------------------------------------------------------------------------------------

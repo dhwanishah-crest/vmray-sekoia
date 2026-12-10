@@ -15,7 +15,9 @@ Endpoint paths and response shapes follow the VMRay Platform REST API OpenAPI
 spec, v2026.2.1.
 """
 
+import io
 import re
+import zipfile
 from typing import Any
 
 from requests import RequestException, Response, sessions
@@ -35,6 +37,11 @@ _RETRY_AFTER_MAX = 90  # seconds — a Retry-After of hours would stall the play
 _BACKOFF_MAX = 30
 # (connect, read) seconds: without a timeout a stalled connection hangs the action for good
 _TIMEOUT = (10, 120)
+# The screenshots of one analysis arrive as a ZIP: refuse an unexpectedly big one, and one that unpacks to far more
+# than it should (a ZIP bomb), before anything is read into memory.
+_SCREENSHOTS_MAX_ZIP_BYTES = 100 * 1024 * 1024
+_SCREENSHOTS_MAX_UNPACKED_BYTES = 300 * 1024 * 1024
+_SCREENSHOTS_FOLDER = "screenshots"
 
 
 class VMRayClientError(Exception):
@@ -346,19 +353,31 @@ class VMRayClient:
         )
         return self._filter_analyses_by_verdict(analyses, verdicts)
 
-    def get_analysis_archive_file(self, analysis_id: int, archive_path: str) -> bytes:
-        """One file from an analysis archive, e.g. 'logs/summary.json' or a
-        'screenshots/<sha1>.png' path listed in that summary."""
-        res = self.session.get(
-            self._url(self._analysis_archive.format(analysis_id=analysis_id, archive_path=archive_path))
-        )
-        self._raise_for_status(res)
-        return res.content
+    def get_analysis_screenshots(self, analysis_id: int) -> list[tuple[str, bytes]]:
+        """Every screenshot of an analysis, in ONE call: GET /rest/analysis/{id}/archive?filenames=screenshots, a ZIP
+        of the archive's `screenshots/` folder. Returns [(name, image bytes)], the name relative to that folder, in
+        the ZIP's order. An analysis without screenshots (HTTP 404, e.g. a static analysis) raises BadResponseError
+        with status 404; a ZIP that holds no file gives an empty list."""
+        content = self._download(
+            self._analysis_archive_whole.format(analysis_id=analysis_id),
+            _SCREENSHOTS_MAX_ZIP_BYTES,
+            params={"filenames": _SCREENSHOTS_FOLDER},
+        )[0]
+        try:
+            archive = zipfile.ZipFile(io.BytesIO(content))
+        except zipfile.BadZipFile as exc:
+            raise VMRayAPIError("VMRay's screenshots answer is not a valid ZIP archive") from exc
+        with archive:
+            members = [info for info in archive.infolist() if not info.is_dir()]
+            if sum(info.file_size for info in members) > _SCREENSHOTS_MAX_UNPACKED_BYTES:
+                raise VMRayAPIError("VMRay's screenshots archive is far larger once unpacked than allowed")
+            prefix = f"{_SCREENSHOTS_FOLDER}/"
+            return [(info.filename.removeprefix(prefix), archive.read(info)) for info in members]
 
-    def _download(self, path: str, max_bytes: int) -> tuple[bytes, str]:
+    def _download(self, path: str, max_bytes: int, params: dict[str, str] | None = None) -> tuple[bytes, str]:
         """GET a binary answer and return (its bytes, its Content-Type). Fails with a clear error instead of
         loading an answer larger than `max_bytes` into memory."""
-        res = self.session.get(self._url(path), stream=True)
+        res = self.session.get(self._url(path), params=params, stream=True)
         try:
             self._raise_for_status(res)
             too_big = VMRayAPIError(f"VMRay's answer is larger than {max_bytes // (1024 * 1024)} MB")

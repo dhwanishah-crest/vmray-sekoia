@@ -5,6 +5,7 @@ VMRay, chained the way the playbooks chain them."""
 import io
 import json
 import re
+import zipfile
 from pathlib import Path
 from typing import ClassVar
 
@@ -159,14 +160,13 @@ class FakeVMRay:
         )
         archive = f"{rest}/analysis/{sample_id * 100}/archive"
         if sample_id == 42:
-            shots = ["screenshots/001.png", "screenshots/002.png"]
-            m.get(
-                f"{archive}/logs/summary.json", json={"screenshots": [{"screenshot_archive_path": p} for p in shots]}
-            )
-            for path in shots:
-                m.get(f"{archive}/{path}", content=png())
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as zipped:
+                for name in ("001.png", "002.png"):
+                    zipped.writestr(f"screenshots/{name}", png())
+            m.get(f"{archive}?filenames=screenshots", content=buf.getvalue())
         else:
-            m.get(re.compile(rf"{re.escape(archive)}/.*"), status_code=404, json={"result": "error", "error_msg": "x"})
+            m.get(re.compile(rf"{re.escape(archive)}.*"), status_code=404, json={"result": "error", "error_msg": "x"})
 
 
 @pytest.fixture

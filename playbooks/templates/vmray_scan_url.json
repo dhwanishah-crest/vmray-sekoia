@@ -93,7 +93,7 @@
       "type": "action",
       "outputs": {
         "default": [
-          "11"
+          "12"
         ]
       },
       "position": {
@@ -113,13 +113,12 @@
       "type": "action",
       "outputs": {
         "default": [
-          "12",
           "13"
         ]
       },
       "position": {
         "x": 2570,
-        "y": 2550
+        "y": 2970
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -146,12 +145,14 @@
         "Yes": [
           "14"
         ],
-        "else": []
+        "else": [
+          "11"
+        ]
       },
       "subtype": "condition",
       "position": {
-        "x": 3040,
-        "y": 2760
+        "x": 2570,
+        "y": 2550
       }
     },
     "13": {
@@ -164,7 +165,7 @@
       },
       "position": {
         "x": 2570,
-        "y": 2760
+        "y": 3180
       },
       "arguments": {
         "report_path": "{{ node.8['report_path'] }}"
@@ -179,14 +180,16 @@
       ],
       "name": "Foreach Screenshot Comment",
       "type": "operator",
-      "items": "{{ node.10['screenshot_comments'] }}",
+      "items": "{{ node.10['screenshot_comments'] | reverse | list }}",
       "outputs": {
-        "default": []
+        "default": [
+          "11"
+        ]
       },
       "subtype": "foreach",
       "position": {
-        "x": 3040,
-        "y": 2970
+        "x": 2570,
+        "y": 2760
       }
     },
     "15": {
@@ -196,8 +199,8 @@
         "default": []
       },
       "position": {
-        "x": 3510,
-        "y": 3180
+        "x": 3040,
+        "y": 2970
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -229,7 +232,7 @@
       "subtype": "condition",
       "position": {
         "x": 2570,
-        "y": 2970
+        "y": 3390
       }
     },
     "17": {
@@ -245,7 +248,7 @@
       "subtype": "foreach",
       "position": {
         "x": 2570,
-        "y": 3180
+        "y": 3600
       }
     },
     "18": {
@@ -256,7 +259,7 @@
       },
       "position": {
         "x": 3040,
-        "y": 3390
+        "y": 3810
       },
       "arguments": {
         "valid_for": 30,

@@ -207,7 +207,7 @@
       "type": "action",
       "outputs": {
         "default": [
-          "12"
+          "33"
         ]
       },
       "position": {
@@ -227,13 +227,12 @@
       "type": "action",
       "outputs": {
         "default": [
-          "13",
-          "33"
+          "13"
         ]
       },
       "position": {
         "x": 1160,
-        "y": 3390
+        "y": 3810
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -254,7 +253,7 @@
       },
       "position": {
         "x": 1160,
-        "y": 3600
+        "y": 4020
       },
       "arguments": {
         "report_path": "{{ node.10['report_path'] }}"
@@ -276,7 +275,7 @@
       "subtype": "foreach",
       "position": {
         "x": 1160,
-        "y": 4020
+        "y": 4440
       }
     },
     "15": {
@@ -287,7 +286,7 @@
       },
       "position": {
         "x": 1630,
-        "y": 4230
+        "y": 4650
       },
       "arguments": {
         "valid_for": 30,
@@ -372,7 +371,7 @@
       "type": "action",
       "outputs": {
         "default": [
-          "20"
+          "34"
         ]
       },
       "position": {
@@ -392,13 +391,12 @@
       "type": "action",
       "outputs": {
         "default": [
-          "21",
-          "34"
+          "21"
         ]
       },
       "position": {
         "x": 3040,
-        "y": 3600
+        "y": 4020
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -419,7 +417,7 @@
       },
       "position": {
         "x": 3040,
-        "y": 3810
+        "y": 4230
       },
       "arguments": {
         "report_path": "{{ node.18['report_path'] }}"
@@ -441,7 +439,7 @@
       "subtype": "foreach",
       "position": {
         "x": 3040,
-        "y": 4230
+        "y": 4650
       }
     },
     "23": {
@@ -452,7 +450,7 @@
       },
       "position": {
         "x": 3510,
-        "y": 4440
+        "y": 4860
       },
       "arguments": {
         "valid_for": 30,
@@ -527,14 +525,16 @@
       ],
       "name": "Foreach Screenshot Comment (Hash)",
       "type": "operator",
-      "items": "{{ node.11['screenshot_comments'] }}",
+      "items": "{{ node.11['screenshot_comments'] | reverse | list }}",
       "outputs": {
-        "default": []
+        "default": [
+          "12"
+        ]
       },
       "subtype": "foreach",
       "position": {
-        "x": 1630,
-        "y": 3810
+        "x": 1160,
+        "y": 3600
       }
     },
     "28": {
@@ -544,8 +544,8 @@
         "default": []
       },
       "position": {
-        "x": 2100,
-        "y": 4020
+        "x": 1630,
+        "y": 3810
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -562,14 +562,16 @@
       ],
       "name": "Foreach Screenshot Comment (URL)",
       "type": "operator",
-      "items": "{{ node.19['screenshot_comments'] }}",
+      "items": "{{ node.19['screenshot_comments'] | reverse | list }}",
       "outputs": {
-        "default": []
+        "default": [
+          "20"
+        ]
       },
       "subtype": "foreach",
       "position": {
-        "x": 3510,
-        "y": 4020
+        "x": 3040,
+        "y": 3810
       }
     },
     "30": {
@@ -579,8 +581,8 @@
         "default": []
       },
       "position": {
-        "x": 3980,
-        "y": 4230
+        "x": 3510,
+        "y": 4020
       },
       "arguments": {
         "uuid": "{{ node.0['alert_uuid'] }}",
@@ -612,7 +614,7 @@
       "subtype": "condition",
       "position": {
         "x": 1160,
-        "y": 3810
+        "y": 4230
       }
     },
     "32": {
@@ -636,7 +638,7 @@
       "subtype": "condition",
       "position": {
         "x": 3040,
-        "y": 4020
+        "y": 4440
       }
     },
     "33": {
@@ -655,12 +657,14 @@
         "Yes": [
           "27"
         ],
-        "else": []
+        "else": [
+          "12"
+        ]
       },
       "subtype": "condition",
       "position": {
-        "x": 1630,
-        "y": 3600
+        "x": 1160,
+        "y": 3390
       }
     },
     "34": {
@@ -679,12 +683,14 @@
         "Yes": [
           "29"
         ],
-        "else": []
+        "else": [
+          "20"
+        ]
       },
       "subtype": "condition",
       "position": {
-        "x": 3510,
-        "y": 3810
+        "x": 3040,
+        "y": 3600
       }
     },
     "40": {

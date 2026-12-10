@@ -2,6 +2,7 @@ import base64
 import io
 import json as jsonlib
 import re
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -41,7 +42,7 @@ def mock_full_sample(requests_mock, sample_id, children=(), latest_submission=Tr
     """Every endpoint BuildReport calls for one sample. It has no screenshots: VMRay answers the
     analysis-archive lookup with a 404, which BuildReport must treat as "nothing to embed"."""
     r = requests_mock
-    r.get(re.compile(rf"{BASE_URL}/rest/analysis/\d+/archive/.*"), status_code=404, json={"error_msg": "not found"})
+    r.get(re.compile(rf"{BASE_URL}/rest/analysis/\d+/archive.*"), status_code=404, json={"error_msg": "not found"})
     r.get(
         f"{BASE_URL}/rest/sample/{sample_id}",
         json=ok({"sample_id": sample_id, "sample_verdict": "malicious", "sample_child_sample_ids": list(children)}),
@@ -268,7 +269,7 @@ def test_an_invalid_value_next_to_a_valid_one_is_ignored(requests_mock):
 
 
 def test_a_child_sample_only_gets_its_sample_object_and_iocs(requests_mock):
-    """The comment shows a child as one tree row and Prepare IOCs for Sekoia reads its IOCs: nothing else is fetched."""
+    """A child is one tree row in the comment, and Prepare IOCs for Sekoia reads its IOCs: nothing else is fetched."""
     mock_full_sample(requests_mock, 42, children=[43])
     mock_full_sample(requests_mock, 43)
 
@@ -316,17 +317,26 @@ def mock_screenshot_sample(requests_mock, sample_id, analyses, shots_by_analysis
     r.get(f"{BASE_URL}/rest/sample/{sample_id}/classifications", json=ok({}))
     r.get(f"{BASE_URL}/rest/sample/{sample_id}/threat_names", json=ok({}))
     for analysis_id, shots in shots_by_analysis.items():
-        summary = {"screenshots": [{"screenshot_archive_path": f"screenshots/{name}"} for name in shots]}
-        r.get(
-            f"{BASE_URL}/rest/analysis/{analysis_id}/archive/logs/summary.json",
-            content=jsonlib.dumps(summary).encode(),
-        )
+        mock_screenshots_zip(r, analysis_id, shots)
+
+
+def screenshots_zip(shots):
+    """What VMRay answers to GET /analysis/{id}/archive?filenames=screenshots: a ZIP of the screenshots/ folder."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
         for name, content in shots.items():
-            r.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive/screenshots/{name}", content=content)
+            archive.writestr(f"screenshots/{name}", content)
+    return buf.getvalue()
+
+
+def mock_screenshots_zip(requests_mock, analysis_id, shots=None, **response):
+    """The one call that downloads every screenshot of an analysis (a ZIP, or `response` to change the answer)."""
+    response = response or {"content": screenshots_zip(shots or {})}
+    return requests_mock.get(f"{BASE_URL}/rest/analysis/{analysis_id}/archive?filenames=screenshots", **response)
 
 
 def archive_calls(requests_mock):
-    return [r.path for r in requests_mock.request_history if "/archive/" in r.path]
+    return [r.path for r in requests_mock.request_history if r.path.endswith("/archive")]
 
 
 def test_screenshots_are_embedded_as_compressed_jpeg_newest_analysis_first(requests_mock):
@@ -392,32 +402,30 @@ def test_unreadable_screenshot_is_skipped_and_the_rest_kept(requests_mock):
     assert "UnidentifiedImageError" in sample["errors"]["screenshot:1/broken.png"]
 
 
-def test_a_screenshot_that_cannot_be_fetched_is_named_in_errors(requests_mock):
-    shots = {"gone.png": png(20, 20), "ok.png": png(20, 20)}
+def test_all_screenshots_of_an_analysis_come_in_one_call(requests_mock):
+    shots = {f"s{i}.png": png(20, 20, (i * 30, 90, 200)) for i in range(4)}
     mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {1: shots})
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/screenshots/gone.png", status_code=404, json={})
 
-    sample = build({"sample_ids": [42]})["samples"][0]
+    build({"sample_ids": [42]})
 
-    assert [s["name"] for s in sample["sample_analyses"][0]["analysis_screenshots"]] == ["ok.png"]
-    assert "HTTP 404" in sample["errors"]["screenshot:1/gone.png"]
+    assert archive_calls(requests_mock) == ["/rest/analysis/1/archive"]  # no summary.json, no file-by-file download
+    call = next(r for r in requests_mock.request_history if r.path.endswith("/archive"))
+    assert call.qs == {"filenames": ["screenshots"]}
 
 
-def test_a_screenshot_list_that_cannot_be_read_is_named_in_errors(requests_mock):
+def test_screenshots_that_cannot_be_downloaded_are_named_in_errors(requests_mock):
     mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", status_code=400, json={})
+    mock_screenshots_zip(requests_mock, 1, status_code=400, json={})
 
     sample = build({"sample_ids": [42]})["samples"][0]
 
     assert sample["has_screenshots"] is False
-    assert "screenshot list could not be read" in sample["errors"]["screenshots:1"]
+    assert "screenshots could not be downloaded" in sample["errors"]["screenshots:1"]
 
 
-def test_missing_screenshot_summary_never_fails_the_report(requests_mock):
+def test_an_analysis_without_screenshots_never_fails_the_report(requests_mock):
     mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
-    requests_mock.get(
-        f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", status_code=404, json={"error_msg": "x"}
-    )
+    mock_screenshots_zip(requests_mock, 1, status_code=404, json={"error_msg": "x"})
 
     result = build({"sample_ids": [42]})
 
@@ -428,7 +436,7 @@ def test_missing_screenshot_summary_never_fails_the_report(requests_mock):
 
 def test_only_a_summary_travels_inline_the_report_is_a_file(requests_mock, storage):
     mock_full_sample(requests_mock, 42)
-    requests_mock.get(re.compile(rf"{BASE_URL}/rest/analysis/\\d+/archive/.*"), status_code=404, json={})
+    requests_mock.get(re.compile(rf"{BASE_URL}/rest/analysis/\d+/archive.*"), status_code=404, json={})
 
     result = make_action().run({"sample_ids": [42]})
 
@@ -476,23 +484,31 @@ def test_a_blank_inline_report_alone_is_missing():
 # -- robustness: odd VMRay data must cost one section, screenshot or sample — never the whole report --------
 
 
-@pytest.mark.parametrize(
-    "summary",
-    [b"[]", b"null", b'{"screenshots": "x"}', b'{"screenshots": ["screenshots/a.png"]}', b"<html>not json"],
-)
-def test_malformed_screenshot_summary_is_skipped(requests_mock, summary):
+@pytest.mark.parametrize("answer", [b"", b"[]", b"<html>not a zip</html>"])
+def test_an_answer_that_is_not_a_zip_is_skipped(requests_mock, answer):
     mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", content=summary)
+    mock_screenshots_zip(requests_mock, 1, content=answer)
 
     sample = build({"sample_ids": [42]})["samples"][0]
 
     assert sample["has_screenshots"] is False
-    assert "screenshots:1" in sample["errors"]
+    assert "not a valid ZIP" in sample["errors"]["screenshots:1"]
 
 
-def test_a_summary_without_screenshots_is_not_an_error(requests_mock):
-    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
-    requests_mock.get(f"{BASE_URL}/rest/analysis/1/archive/logs/summary.json", content=b"{}")
+def test_a_zip_that_unpacks_to_far_too_much_is_refused_before_reading(requests_mock, monkeypatch):
+    from vmray_modules import client
+
+    monkeypatch.setattr(client, "_SCREENSHOTS_MAX_UNPACKED_BYTES", 10)
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {1: {"a.png": png(50, 50)}})
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    assert sample["has_screenshots"] is False
+    assert "larger once unpacked" in sample["errors"]["screenshots:1"]
+
+
+def test_a_zip_without_screenshots_is_not_an_error(requests_mock):
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {1: {}})
 
     sample = build({"sample_ids": [42]})["samples"][0]
 
@@ -610,7 +626,7 @@ def test_one_odd_sample_does_not_cost_the_others(requests_mock):
     assert "41" in result["errors"]
 
 
-# -- load_report: the report file Render Report and Prepare IOCs for Sekoia read ---------------------------------------
+# -- load_report: the report file Render Report and Prepare IOCs for Sekoia read ------------------------------------
 
 
 @pytest.mark.parametrize(

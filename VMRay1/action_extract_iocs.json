@@ -1,6 +1,6 @@
 {
   "name": "Prepare IOCs for Sekoia",
-  "slug": "extract_iocs",
+  "slug": "prepare_iocs_for_sekoia",
   "description": "Extract the IOCs of a Build Report as the typed indicators Add IOC to IOC Collection expects, also grouped by type \u2014 every IOC by default (or only the severities chosen), child samples included.",
   "uuid": "c75fb414-5642-4797-85fa-603502cd9bbb",
   "docker_parameters": "ExtractIocs",

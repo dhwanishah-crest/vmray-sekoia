@@ -6,10 +6,11 @@ sub-resources: analyses of the latest submission, VTIs, MITRE ATT&CK, IOCs, clas
 screenshots, then recurses into child samples down to `max_recursion_depth`. Child samples only get their IOCs —
 the rest of their sections is used nowhere. Every call is made one after another.
 
-Screenshots: per analysis (newest first), read `logs/summary.json` from the analysis archive, fetch each listed
-screenshot, compress it to JPEG and embed it as base64. Sekoia has no attachment API, so embedding is the only way a
-screenshot reaches the alert comment. There is no report-wide size budget: RenderReport splits the screenshots
-across as many comments as they need. A screenshot that cannot be fetched or read is named in the sample's `errors`.
+Screenshots: per analysis (newest first), download its `screenshots/` folder from the analysis archive in one call
+(GET /rest/analysis/{id}/archive?filenames=screenshots, a ZIP), compress each image to JPEG and embed it as
+base64. Sekoia has no attachment API, so embedding is the only way a screenshot reaches the alert comment. There is
+no report-wide size budget: RenderReport splits the screenshots across as many comments as they need. Screenshots
+that cannot be downloaded, or an image that cannot be read, are named in the sample's `errors`.
 
 The report is written to a JSON file on data_path and only its path is returned (`report_path`): with screenshots
 it easily exceeds Sekoia's size limit on action arguments (SYM216), so the next nodes must receive it as a file,
@@ -102,35 +103,22 @@ def fetch_screenshots(client: VMRayClient, sample: dict[str, Any]) -> dict[str, 
         analysis["analysis_screenshots"] = []
         analysis_id = analysis.get("analysis_id")
         try:
-            summary = json.loads(client.get_analysis_archive_file(analysis_id, "logs/summary.json"))
+            images = client.get_analysis_screenshots(analysis_id)  # one call: the whole screenshots/ folder
         except BadResponseError as exc:
             if exc.status_code != 404:
-                errors[f"screenshots:{analysis_id}"] = f"screenshot list could not be read: {_describe(exc)}"
+                errors[f"screenshots:{analysis_id}"] = f"screenshots could not be downloaded: {_describe(exc)}"
             continue
         except _RECOVERABLE as exc:
-            errors[f"screenshots:{analysis_id}"] = f"screenshot list could not be read: {_describe(exc)}"
+            errors[f"screenshots:{analysis_id}"] = f"screenshots could not be downloaded: {_describe(exc)}"
             continue
-        entries = summary.get("screenshots") if isinstance(summary, dict) else None
-        if not isinstance(entries, list):
-            if entries is not None or not isinstance(summary, dict):
-                errors[f"screenshots:{analysis_id}"] = "screenshot list could not be read: unexpected format"
-            continue
-        unnamed = 0
-        for entry in entries:
-            archive_path = entry.get("screenshot_archive_path") if isinstance(entry, dict) else None
-            if not isinstance(archive_path, str) or not archive_path:
-                unnamed += 1
-                continue
-            name = archive_path.removeprefix("screenshots/")
+        for name, content in images:
             try:
-                img_bytes = _compress_screenshot(client.get_analysis_archive_file(analysis_id, archive_path))
+                img_bytes = _compress_screenshot(content)
             except (*_RECOVERABLE, UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
                 errors[f"screenshot:{analysis_id}/{name}"] = _describe(exc)  # the rest are still embedded
                 continue
             b64 = base64.b64encode(img_bytes).decode("ascii")
             analysis["analysis_screenshots"].append({"name": name, "data": b64})
-        if unnamed:
-            errors[f"screenshots:{analysis_id}"] = f"{unnamed} listed screenshot(s) without a path"
 
     sample["has_screenshots"] = any(a.get("analysis_screenshots") for a in analyses)
     return errors
@@ -152,9 +140,9 @@ def analysis_verdicts(values: list[str]) -> list[str]:
 
 
 def check_filter(name: str, values: list[str], allowed: tuple[str, ...]) -> None:
-    """A filter whose values are all invalid (e.g. the typo "malicous") is an error, as in Prepare IOCs for Sekoia: ignoring
-    it would silently report everything. A valid value next to an invalid one still filters, and the invalid one
-    is ignored."""
+    """A filter whose values are all invalid (e.g. the typo "malicous") is an error, as in Prepare IOCs for
+    Sekoia: ignoring it would silently report everything. A valid value next to an invalid one still filters, and
+    the invalid one is ignored."""
     given = [v for v in values if v and v.strip()]
     if given and not any(v.strip().lower() in allowed for v in given):
         raise ValueError(f"{name} has no valid value: {values!r} — use {' and/or '.join(map(repr, allowed))}")
@@ -182,9 +170,9 @@ def build_sample_node(
     data can point back up the tree) is recorded as an error and not built again, so the recursion ends.
 
     A top-level sample (level 0) gets every section. A child sample only gets its IOCs: the comment shows a child
-    as one row of the child tree (from its sample object alone), and Prepare IOCs for Sekoia reads its IOCs — its analyses,
-    VTIs, MITRE ATT&CK, classifications and threat names are used nowhere, so they are not fetched (the top-level
-    sample's classifications and threat names already include its children's)."""
+    as one row of the child tree (from its sample object alone), and Prepare IOCs for Sekoia reads its IOCs — its
+    analyses, VTIs, MITRE ATT&CK, classifications and threat names are used nowhere, so they are not fetched (the
+    top-level sample's classifications and threat names already include its children's)."""
     sample_id = sample["sample_id"]
     verdicts = analysis_verdicts(arguments.analysis_verdict_filter)
     severity = ioc_severity(arguments.ioc_severity_filter)
