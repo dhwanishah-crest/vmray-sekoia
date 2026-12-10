@@ -516,6 +516,35 @@ def test_a_zip_without_screenshots_is_not_an_error(requests_mock):
     assert sample["errors"] == {}
 
 
+def test_files_outside_the_screenshots_folder_are_never_taken_for_screenshots(requests_mock):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:  # VMRay ignored the filter and sent the whole archive
+        archive.writestr("logs/summary.json", b"{}")
+        archive.writestr("screenshots/a.png", png(100, 60))
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=buf.getvalue())
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    names = [s["name"] for s in sample["sample_analyses"][0]["analysis_screenshots"]]
+    assert names == ["a.png"]
+    assert sample["errors"] == {}  # summary.json was not fed to the image decoder
+
+
+def test_a_zip_with_files_but_no_screenshots_folder_is_reported_with_its_content(requests_mock):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as archive:
+        archive.writestr("logs/summary.json", b"{}")
+    mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {})
+    mock_screenshots_zip(requests_mock, 1, content=buf.getvalue())
+
+    sample = build({"sample_ids": [42]})["samples"][0]
+
+    assert sample["has_screenshots"] is False
+    assert "no file under screenshots/" in sample["errors"]["screenshots:1"]
+    assert "logs/summary.json" in sample["errors"]["screenshots:1"]
+
+
 def test_unusable_images_are_skipped_and_the_rest_kept(requests_mock):
     shots = {"thin.png": png(1000, 1), "ok.png": png(100, 60)}
     mock_screenshot_sample(requests_mock, 42, [{"analysis_id": 1}], {1: shots})

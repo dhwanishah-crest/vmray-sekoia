@@ -312,11 +312,10 @@ def test_an_odd_screenshot_name_is_saved_under_a_safe_file_name(requests_mock):
     assert action.data_path.joinpath(filename).exists()
 
 
-@pytest.mark.parametrize("member", ["screenshots/../../user/me.png", "../x.png", "/etc/passwd"])
-def test_a_screenshot_name_that_climbs_out_is_saved_inside_the_run_storage(requests_mock, member):
+def test_a_screenshot_name_that_climbs_out_is_saved_inside_the_run_storage(requests_mock):
     """A ZIP member name is never used as a path: the file is written under a generated safe name."""
     mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
-    mock_archive(requests_mock, 1, [member, "screenshots/ok.png"])
+    mock_archive(requests_mock, 1, ["screenshots/../../user/me.png", "screenshots/ok.png"])
     action = make(GetSampleScreenshots)
 
     result = action.run({"sample_id": 42})
@@ -325,6 +324,17 @@ def test_a_screenshot_name_that_climbs_out_is_saved_inside_the_run_storage(reque
     for file in result["files"]:
         assert "/" not in file["path"] and ".." not in file["path"]
         assert action.data_path.joinpath(file["path"]).resolve().parent == action.data_path.resolve()
+
+
+@pytest.mark.parametrize("member", ["../x.png", "/etc/passwd", "logs/summary.json"])
+def test_a_member_outside_the_screenshots_folder_is_not_saved(requests_mock, member):
+    mock_analyses(requests_mock, 42, [{"analysis_id": 1}])
+    mock_archive(requests_mock, 1, [member, "screenshots/ok.png"])
+    action = make(GetSampleScreenshots)
+
+    result = action.run({"sample_id": 42})
+
+    assert len(result["files"]) == 1
 
 
 # ---- Get Analysis Archive ----------------------------------------------------------------------------------------

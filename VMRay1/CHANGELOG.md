@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-10 - 1.6.1
+
+### Fixed
+- The screenshots ZIP is read only from its `screenshots/` folder. If VMRay ignores the `filenames` filter and sends the whole archive, its logs and reports are no longer taken for images. A ZIP that holds files but nothing under `screenshots/` is now reported in the report's partial data warning, with the names of the files it holds, instead of looking like an analysis without screenshots
+
 ## 2026-12-10 - 1.6.0
 
 ### Changed

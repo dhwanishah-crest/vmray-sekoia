@@ -369,10 +369,16 @@ class VMRayClient:
             raise VMRayAPIError("VMRay's screenshots answer is not a valid ZIP archive") from exc
         with archive:
             members = [info for info in archive.infolist() if not info.is_dir()]
-            if sum(info.file_size for info in members) > _SCREENSHOTS_MAX_UNPACKED_BYTES:
-                raise VMRayAPIError("VMRay's screenshots archive is far larger once unpacked than allowed")
             prefix = f"{_SCREENSHOTS_FOLDER}/"
-            return [(info.filename.removeprefix(prefix), archive.read(info)) for info in members]
+            # Only the screenshots/ folder: if VMRay ignores the filter and sends the whole archive, its logs and
+            # reports must not be taken for images.
+            shots = [info for info in members if info.filename.startswith(prefix)]
+            if members and not shots:
+                found = ", ".join(info.filename for info in members[:5])
+                raise VMRayAPIError(f"VMRay's answer holds no file under {prefix} (it holds: {found})")
+            if sum(info.file_size for info in shots) > _SCREENSHOTS_MAX_UNPACKED_BYTES:
+                raise VMRayAPIError("VMRay's screenshots archive is far larger once unpacked than allowed")
+            return [(info.filename.removeprefix(prefix), archive.read(info)) for info in shots]
 
     def _download(self, path: str, max_bytes: int, params: dict[str, str] | None = None) -> tuple[bytes, str]:
         """GET a binary answer and return (its bytes, its Content-Type). Fails with a clear error instead of
