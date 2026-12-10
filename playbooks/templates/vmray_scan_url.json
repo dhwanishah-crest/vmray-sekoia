@@ -52,7 +52,6 @@
       "type": "action",
       "outputs": {
         "default": [
-          "10",
           "26"
         ]
       },
@@ -330,7 +329,9 @@
         "Yes": [
           "27"
         ],
-        "else": []
+        "else": [
+          "10"
+        ]
       },
       "subtype": "condition",
       "position": {
@@ -346,7 +347,9 @@
         "has_children": [
           "28"
         ],
-        "no_children": []
+        "no_children": [
+          "10"
+        ]
       },
       "position": {
         "x": 3510,
@@ -365,7 +368,9 @@
       "name": "Comment Alert (Child Samples)",
       "type": "action",
       "outputs": {
-        "default": []
+        "default": [
+          "10"
+        ]
       },
       "position": {
         "x": 3510,

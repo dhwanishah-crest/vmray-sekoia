@@ -99,8 +99,8 @@
       "type": "action",
       "outputs": {
         "default": [
-          "5",
-          "7"
+          "7",
+          "8"
         ]
       },
       "position": {
@@ -140,9 +140,7 @@
       "name": "Comment Alert (Report)",
       "type": "action",
       "outputs": {
-        "default": [
-          "8"
-        ]
+        "default": []
       },
       "position": {
         "x": 2100,
@@ -398,8 +396,12 @@
       "name": "VMRay: Get Sample Relations",
       "type": "action",
       "outputs": {
-        "found": [],
-        "not_found": []
+        "found": [
+          "5"
+        ],
+        "not_found": [
+          "5"
+        ]
       },
       "position": {
         "x": 2100,

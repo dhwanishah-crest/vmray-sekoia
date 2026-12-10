@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+- Comment order in the alert, for every playbook template: Sekoia lists the newest comment on top, so the comments are posted bottom to top. Order in the alert, top to bottom: the VMRay report, then "VMRay Screenshots (1/N)" to "(N/N)", then the child samples comment. The Scan URL and the two SentinelOne playbooks now post the child samples comment before the screenshots and the report (it was on a parallel branch and could land above the report); the archive test playbook posts the report last, after every Get action. No playbook posts a comment after the report. Playbooks only: the module code and version are unchanged
+
 ## 2026-12-10 - 1.6.1
 
 ### Fixed
