@@ -225,6 +225,18 @@ class ExtractIocsArguments(ReportInput):
         description="If set to true, IOCs discovered in child samples, and each child sample's own SHA256, are "
         "extracted (in addition to root-sample IOCs). Set to false to only extract IOCs from the root sample.",
     )
+    include_verdict: bool = Field(
+        default=True,
+        title="Include Verdict in Findings",
+        description="If set to true, each finding carries the sample's VMRay verdict (malicious, suspicious, "
+        "clean...). Set to false to leave it out.",
+    )
+    include_threat_names: bool = Field(
+        default=True,
+        title="Include Threat Names in Findings",
+        description="If set to true, each finding carries the threat names VMRay gives the sample. Set to false to "
+        "leave them out.",
+    )
 
 
 class IndicatorGroup(BaseModel):
@@ -232,6 +244,18 @@ class IndicatorGroup(BaseModel):
 
     type: str = Field(..., description="Sekoia indicator_type: IP address, domain, url, email or hash.")
     indicators: list[str] = Field(default_factory=list, description="The indicator values of this type.")
+
+
+class Finding(BaseModel):
+    """What VMRay concluded about one sample, for Sekoia: which sample, and the verdict and threat names the
+    arguments ask for (a field that is not asked for is left out, so it is None)."""
+
+    sample: str = Field(..., description="The sample's file name or URL.")
+    sha256: str | None = Field(default=None, description="The sample's SHA256.")
+    verdict: str | None = Field(default=None, description="The VMRay verdict, when Include Verdict is set.")
+    threat_names: list[str] | None = Field(
+        default=None, description="The VMRay threat names, when Include Threat Names is set."
+    )
 
 
 class ExtractIocsResults(BaseModel):
@@ -243,4 +267,9 @@ class ExtractIocsResults(BaseModel):
         default_factory=list,
         description="The same indicators grouped by type, one group per non-empty type — Add IOC to IOC Collection "
         "takes a single indicator_type per call, so a Foreach over this list pushes every type with one node.",
+    )
+    findings: list[Finding] = Field(
+        default_factory=list,
+        description="One finding per sample (child samples included unless Include Child IOCs is false): the sample "
+        "and, as chosen, its verdict and threat names. IOC Severity Filter applies to the verdict.",
     )

@@ -314,3 +314,67 @@ def test_the_default_filter_is_empty():
     from vmray_modules.report_models import ExtractIocsArguments
 
     assert ExtractIocsArguments(report_path="r.json").ioc_severity_filter == []
+
+
+# -- findings: the verdict and the threat names of each sample, as chosen ------------------------------------------
+
+
+FINDINGS_REPORT = {
+    "samples": [
+        {
+            "sample_id": 1,
+            "sample_type": "Windows Exe (x86-32)",
+            "sample_filename": "invoice.exe",
+            "sample_verdict": "malicious",
+            "sample_sha256hash": "a" * 64,
+            "sample_threat_names": ["Trojan.Agent", "Trojan.Agent", "Dropper.X"],
+            "sample_child_samples": [
+                {
+                    "sample_id": 2,
+                    "sample_type": "URL",
+                    "sample_url": "http://evil.example/p",
+                    "sample_verdict": "clean",
+                    "sample_sha256hash": "b" * 64,
+                    "sample_threat_names": [],
+                }
+            ],
+        }
+    ]
+}
+
+
+def test_findings_carry_the_verdict_and_threat_names_by_default():
+    findings = ExtractIocs().run({"report": FINDINGS_REPORT})["findings"]
+
+    assert findings[0] == {
+        "sample": "invoice.exe",
+        "sha256": "a" * 64,
+        "verdict": "malicious",
+        "threat_names": ["Trojan.Agent", "Dropper.X"],  # no duplicates
+    }
+    assert findings[1]["sample"] == "http://evil.example/p"  # a URL sample is named by its URL
+    assert findings[1]["verdict"] == "clean"
+    assert findings[1]["threat_names"] == []
+
+
+def test_findings_leave_out_what_is_not_asked_for():
+    no_verdict = ExtractIocs().run({"report": FINDINGS_REPORT, "include_verdict": False})["findings"]
+    no_names = ExtractIocs().run({"report": FINDINGS_REPORT, "include_threat_names": False})["findings"]
+
+    assert no_verdict[0]["verdict"] is None and no_verdict[0]["threat_names"] == ["Trojan.Agent", "Dropper.X"]
+    assert no_names[0]["threat_names"] is None and no_names[0]["verdict"] == "malicious"
+
+
+def test_findings_follow_the_severity_filter_and_the_child_setting():
+    only_malicious = ExtractIocs().run({"report": FINDINGS_REPORT, "ioc_severity_filter": ["malicious"]})["findings"]
+    root_only = ExtractIocs().run({"report": FINDINGS_REPORT, "include_child_iocs": False})["findings"]
+
+    assert [f["sample"] for f in only_malicious] == ["invoice.exe"]  # the clean child is not a finding
+    assert [f["sample"] for f in root_only] == ["invoice.exe"]
+
+
+def test_a_report_without_samples_has_no_findings_and_the_iocs_are_unchanged():
+    result = ExtractIocs().run({"report": REPORT})
+
+    assert ExtractIocs().run({"report": {"samples": []}})["findings"] == []
+    assert result["indicators"] and "indicator_groups" in result

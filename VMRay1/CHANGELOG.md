@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-15 - 1.6.4
+
+### Added
+- Prepare IOCs for Sekoia returns `findings`: one entry per sample (`sample`, `sha256`, `verdict`, `threat_names`), child samples included. The new inputs `include_verdict` and `include_threat_names` (both `true` by default) switch the verdict and the threat names on or off, and `ioc_severity_filter` applies to the verdict. The existing results are unchanged.
+
 ## 2026-12-10 - 1.6.3
 
 ### Fixed
@@ -26,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Screenshots are downloaded with one call per analysis, `GET /rest/analysis/{id}/archive?filename=screenshots` (a ZIP of the `screenshots/` folder), instead of reading `logs/summary.json` and then fetching each image. This applies to Build Report, Get Child Sample Report and Get Sample Screenshots. A ZIP is refused when it is over 100 MB or unpacks to over 300 MB
 - The playbook templates post the screenshot comments first, in reverse, and the report comment last (after the Foreach over `screenshot_comments` has finished). Sekoia lists the newest comment on top, so the report is now above its screenshots, and "VMRay Screenshots (1/N)" comes right under it
-- The VTI score is no longer shown in the alert comment: the VMRay Threat Identifiers table has no Score column (still sorted strongest first) and the child samples comment no longer prints it
 - The integration is displayed as VMRay (was VMRay1); its slug, folder (`VMRay1/`) and UUID are unchanged, so an installed integration updates in place. The playbook templates are named `vmray_*.json`
 - Extract IOCs is now called Prepare IOCs for Sekoia (action slug `prepare_iocs_for_sekoia`)
 

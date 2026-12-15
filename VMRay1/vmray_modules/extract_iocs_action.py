@@ -15,7 +15,14 @@ from email.utils import parseaddr
 from typing import Any
 
 from vmray_modules.base import VMRayAction
-from vmray_modules.report_models import ExtractIocsArguments, ExtractIocsResults, Indicator, IndicatorGroup, IOCSet
+from vmray_modules.report_models import (
+    ExtractIocsArguments,
+    ExtractIocsResults,
+    Finding,
+    Indicator,
+    IndicatorGroup,
+    IOCSet,
+)
 
 # category -> (Sekoia indicator_type, candidate value keys, tried in order)
 _CATEGORY_MAP: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -173,6 +180,44 @@ def group_indicators(indicators: list[Indicator]) -> list[IndicatorGroup]:
     return [group for group in groups if group.indicators]
 
 
+def _sample_label(sample: dict[str, Any]) -> str:
+    if sample.get("sample_type") == "URL":
+        label = sample.get("sample_url") or sample.get("sample_display_url")
+    else:
+        label = sample.get("sample_filename")
+    return str(label or sample.get("sample_sha256hash") or "Sample")
+
+
+def _names(value: Any) -> list[str]:
+    values = [value] if isinstance(value, str) else value if isinstance(value, list) else []
+    return list(dict.fromkeys(str(v) for v in values if v))  # no duplicates, VMRay's order
+
+
+def build_findings(
+    report: dict[str, Any],
+    ioc_severity_filter: list[str],
+    include_child_iocs: bool,
+    include_verdict: bool,
+    include_threat_names: bool,
+) -> list[Finding]:
+    """One finding per sample whose verdict passes the same filter as the IOCs, with the verdict and the threat
+    names only when asked for."""
+    wanted = _severities(ioc_severity_filter)
+    findings = []
+    for sample, _level in _walk(report.get("samples"), include_child_iocs):
+        if not _passes(sample.get("sample_verdict"), wanted):
+            continue
+        findings.append(
+            Finding(
+                sample=_sample_label(sample),
+                sha256=normalise("hash", str(sample.get("sample_sha256hash") or "")),
+                verdict=str(sample["sample_verdict"]) if include_verdict and sample.get("sample_verdict") else None,
+                threat_names=_names(sample.get("sample_threat_names")) if include_threat_names else None,
+            )
+        )
+    return findings
+
+
 class ExtractIocs(VMRayAction):
     name = "Prepare IOCs for Sekoia"
     description = (
@@ -184,4 +229,13 @@ class ExtractIocs(VMRayAction):
     def run(self, arguments: ExtractIocsArguments) -> ExtractIocsResults:
         report = self.load_report(arguments)
         indicators = extract_iocs(report, arguments.ioc_severity_filter, arguments.include_child_iocs)
-        return ExtractIocsResults(indicators=indicators, indicator_groups=group_indicators(indicators))
+        findings = build_findings(
+            report,
+            arguments.ioc_severity_filter,
+            arguments.include_child_iocs,
+            arguments.include_verdict,
+            arguments.include_threat_names,
+        )
+        return ExtractIocsResults(
+            indicators=indicators, indicator_groups=group_indicators(indicators), findings=findings
+        )

@@ -30,6 +30,18 @@
         "description": "If set to true, IOCs discovered in child samples, and each child sample's own SHA256, are extracted (in addition to root-sample IOCs). Set to false to only extract IOCs from the root sample.",
         "title": "Include Child IOCs",
         "type": "boolean"
+      },
+      "include_verdict": {
+        "default": true,
+        "description": "If set to true, each finding carries the sample's VMRay verdict (malicious, suspicious, clean...). Set to false to leave it out.",
+        "title": "Include Verdict in Findings",
+        "type": "boolean"
+      },
+      "include_threat_names": {
+        "default": true,
+        "description": "If set to true, each finding carries the threat names VMRay gives the sample. Set to false to leave them out.",
+        "title": "Include Threat Names in Findings",
+        "type": "boolean"
       }
     },
     "title": "ExtractIocsArguments",
@@ -37,6 +49,63 @@
   },
   "results": {
     "$defs": {
+      "Finding": {
+        "description": "What VMRay concluded about one sample, for Sekoia: which sample, and the verdict and threat names the\narguments ask for (a field that is not asked for is left out, so it is None).",
+        "properties": {
+          "sample": {
+            "description": "The sample's file name or URL.",
+            "title": "Sample",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The sample's SHA256.",
+            "title": "Sha256"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The VMRay verdict, when Include Verdict is set.",
+            "title": "Verdict"
+          },
+          "threat_names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The VMRay threat names, when Include Threat Names is set.",
+            "title": "Threat Names"
+          }
+        },
+        "required": [
+          "sample"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
       "Indicator": {
         "description": "One entry matching add_ioc_to_ioc_collection's expected shape.",
         "properties": {
@@ -95,6 +164,14 @@
           "$ref": "#/$defs/IndicatorGroup"
         },
         "title": "Indicator Groups",
+        "type": "array"
+      },
+      "findings": {
+        "description": "One finding per sample (child samples included unless Include Child IOCs is false): the sample and, as chosen, its verdict and threat names. IOC Severity Filter applies to the verdict.",
+        "items": {
+          "$ref": "#/$defs/Finding"
+        },
+        "title": "Findings",
         "type": "array"
       }
     },
